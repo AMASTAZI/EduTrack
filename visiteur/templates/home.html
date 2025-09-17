@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack - Suivi scolaire au Cameroun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .hero-gradient {
+            background: linear-gradient(135deg, #1e3a8a 0%, #065f46 100%);
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .school-card:hover img {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="font-sans bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i data-feather="book-open" class="text-blue-600 w-8 h-8"></i>
+                <span class="text-xl font-bold text-blue-800">EduTrack</span>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <a href="#" class="text-blue-800 font-medium hover:text-blue-600">Accueil</a>
+                <a href="#features" class="text-gray-600 hover:text-blue-600">Fonctionnalités</a>
+                <a href="#schools" class="text-gray-600 hover:text-blue-600">Écoles partenaires</a>
+            </nav>
+            <div class="flex items-center space-x-4">
+                <a href="{% url 'login' %}" class="px-4 py-2 text-blue-600 font-medium rounded hover:bg-blue-50">Connexion</a>
+                <a href="{% url 'inscription_parent_form' %}" class="px-4 py-2 bg-blue-600 text-white font-medium rounded hover:bg-blue-700 transition">Inscription</a>
+            </div>
+            <button class="md:hidden text-gray-600">
+                <i data-feather="menu"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient text-white py-20">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row items-center">
+            <div class="md:w-1/2 mb-10 md:mb-0" data-aos="fade-right">
+                <h1 class="text-4xl md:text-5xl font-bold mb-6">EduTrack – Suivez la réussite de vos enfants en toute simplicité !</h1>
+                <p class="text-xl mb-8 opacity-90">La plateforme numérique qui révolutionne le suivi scolaire au Cameroun.</p>
+                <a href="#features" class="inline-block px-8 py-3 bg-white text-blue-800 font-bold rounded-lg hover:bg-gray-100 transition">Découvrir</a>
+            </div>
+            <div class="md:w-1/2" data-aos="fade-left">
+                <img src="{% static 'img/lycee.png' %}" alt="Étudiants camerounais" class="rounded-lg shadow-xl">
+            </div>
+        </div>
+    </section>
+
+    <!-- Presentation Section -->
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Une solution complète pour l'éducation</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">EduTrack connecte les parents, les enseignants et les administrations scolaires pour un suivi optimal de la scolarité.</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div data-aos="fade-right">
+                    <img src="{% static 'img/parent.png' %}" alt="Classe d'école au Cameroun" class="rounded-lg shadow-md">
+                </div>
+                <div data-aos="fade-left">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Fonctionnalités principales</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Suivi en temps réel de la progression des étudiants</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Communication directe entre enseignants, parents et administration</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Gestion des notes, absences et paiements</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i data-feather="check-circle" class="text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Interface simple et accessible pour tous</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Fonctionnalités clés</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">Découvrez comment EduTrack simplifie la gestion scolaire</p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="feature-card bg-white p-8 rounded-lg shadow-md transition duration-300" data-aos="fade-up">
+                    <div class="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mb-6">
+                        <i data-feather="bar-chart-2" class="text-blue-600 w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">Suivi scolaire</h3>
+                    <p class="text-gray-600">Visualisez en temps réel les résultats, les absences et les remarques des enseignants.</p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="feature-card bg-white p-8 rounded-lg shadow-md transition duration-300" data-aos="fade-up" data-aos-delay="100">
+                    <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mb-6">
+                        <i data-feather="credit-card" class="text-green-600 w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">Paiement sécurisé</h3>
+                    <p class="text-gray-600">Effectuez les paiements scolaires en toute sécurité depuis votre espace personnel.</p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="feature-card bg-white p-8 rounded-lg shadow-md transition duration-300" data-aos="fade-up" data-aos-delay="200">
+                    <div class="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center mb-6">
+                        <i data-feather="message-square" class="text-purple-600 w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-3">Interaction parent-enseignant</h3>
+                    <p class="text-gray-600">Échangez directement avec les enseignants pour un meilleur suivi de votre enfant.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Schools Section -->
+    <section id="schools" class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Nos écoles partenaires</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">Des établissements de référence au Cameroun nous font confiance</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- School 1 -->
+                <div class="school-card bg-white rounded-lg overflow-hidden shadow-md" data-aos="fade-up">
+                    <div class="overflow-hidden h-48">
+                        <img src="{% static 'img/lycee.png' %}" alt="Lycée Général Leclerc" class="w-full h-full object-cover transition duration-500">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Lycée Général Leclerc</h3>
+                        <p class="text-gray-600">Yaoundé - Fondé en 1952</p>
+                    </div>
+                </div>
+                
+                <!-- School 2 -->
+                <div class="school-card bg-white rounded-lg overflow-hidden shadow-md" data-aos="fade-up" data-aos-delay="100">
+                    <div class="overflow-hidden h-48">
+                        <img src="{% static 'img/lycee1.png' %}" alt="Collège Vogt" class="w-full h-full object-cover transition duration-500">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Collège Vogt</h3>
+                        <p class="text-gray-600">Yaoundé - Établissement d'excellence</p>
+                    </div>
+                </div>
+                
+                <!-- School 3 -->
+                <div class="school-card bg-white rounded-lg overflow-hidden shadow-md" data-aos="fade-up" data-aos-delay="200">
+                    <div class="overflow-hidden h-48">
+                        <img src="http://static.photos/education/640x360/56" alt="Lycée de Biyem-Assi" class="w-full h-full object-cover transition duration-500">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Lycée de Biyem-Assi</h3>
+                        <p class="text-gray-600">Yaoundé - Pôle éducatif moderne</p>
+                    </div>
+                </div>
+                
+                <!-- School 4 -->
+                <div class="school-card bg-white rounded-lg overflow-hidden shadow-md" data-aos="fade-up" data-aos-delay="300">
+                    <div class="overflow-hidden h-48">
+                        <img src="http://static.photos/education/640x360/6" alt="Collège François-Xavier Vogt" class="w-full h-full object-cover transition duration-500">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Collège F.X. Vogt</h3>
+                        <p class="text-gray-600">Douala - Éducation de qualité</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-16 bg-blue-600 text-white">
+        <div class="container mx-auto px-4 text-center" data-aos="fade-up">
+            <h2 class="text-3xl font-bold mb-6">Prêt à révolutionner le suivi scolaire ?</h2>
+            <p class="text-xl mb-8 max-w-2xl mx-auto">Rejoignez dès maintenant les établissements et parents qui utilisent EduTrack.</p>
+            <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <a href="#" class="px-8 py-3 bg-white text-blue-600 font-bold rounded-lg hover:bg-gray-100 transition">Inscrivez votre école</a>
+                <a href="#" class="px-8 py-3 border-2 border-white text-white font-bold rounded-lg hover:bg-blue-700 transition">Je suis parent</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i data-feather="book-open" class="text-blue-400 w-6 h-6"></i>
+                        <span class="text-xl font-bold">EduTrack</span>
+                    </div>
+                    <p class="text-gray-400">La plateforme de suivi scolaire innovante pour le Cameroun.</p>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Contact</h3>
+                    <ul class="space-y-2">
+                        <li class="flex items-center">
+                            <i data-feather="mail" class="mr-2 w-4 h-4"></i>
+                            <span>contact@edutrack.cm</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i data-feather="phone" class="mr-2 w-4 h-4"></i>
+                            <span>+237 6 91 48 10 18</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i data-feather="map-pin" class="mr-2 w-4 h-4"></i>
+                            <span>Yaoundé, Cameroun</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Liens utiles</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white">Accueil</a></li>
+                        <li><a href="#features" class="text-gray-400 hover:text-white">Fonctionnalités</a></li>
+                        <li><a href="#schools" class="text-gray-400 hover:text-white">Écoles partenaires</a></li>
+                        <li><a href="{% url 'login' %}" class="text-gray-400 hover:text-white">Connexion</a></li>
+                        <li><a href="{% url 'inscription_parent_form' %}" class="text-gray-400 hover:text-white">Inscription</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Réseaux sociaux</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i data-feather="facebook" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i data-feather="twitter" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i data-feather="linkedin" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i data-feather="instagram" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i data-feather="youtube" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>© 2025 EduTrack – Tous droits réservés</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        AOS.init({
+            duration: 800,
+            easing: 'ease-in-out',
+            once: true
+        });
+        feather.replace();
+        
+        // Mobile menu toggle (simplified for template)
+        document.querySelector('button.md\\:hidden').addEventListener('click', function() {
+            const nav = document.querySelector('nav.hidden.md\\:flex');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+            nav.classList.toggle('flex-col');
+            nav.classList.toggle('absolute');
+            nav.classList.toggle('top-16');
+            nav.classList.toggle('left-0');
+            nav.classList.toggle('right-0');
+            nav.classList.toggle('bg-white');
+            nav.classList.toggle('p-4');
+            nav.classList.toggle('shadow-md');
+            nav.classList.toggle('space-y-4');
+            nav.classList.toggle('space-x-0');
+        });
+    </script>
+</body>
+</html>

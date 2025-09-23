@@ -1,0 +1,25 @@
+<div class="content-placeholder">
+    <h3>Absences de {{ enfant.full_name }}</h3>
+    <table>
+        <thead>
+            <tr style="background: #007BFF; color: white;">
+                <th>Date</th>
+                <th>Cours</th>
+                <th>Motif</th>
+                <th>Justifiée</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for absence in absences %}
+            <tr>
+                <td>{{ absence.date|date:"d/m/Y" }}</td>
+                <td>{{ absence.cours.intitule|default:"N/A" }}</td>
+                <td>{{ absence.motif|default:"Non spécifié" }}</td>
+                <td>{{ absence.justifiee|yesno:"Oui,Non" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">Aucune absence.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

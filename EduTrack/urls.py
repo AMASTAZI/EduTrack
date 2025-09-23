@@ -3,7 +3,8 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('administrateur/', admin.site.urls),
+    path('admin/', include('administrateur.urls')),
     path('enseignant/', include('enseignant.urls')),
     path('apprenant', include('apprenant.urls')),
     path('parents/', include('parents.urls')),

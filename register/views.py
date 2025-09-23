@@ -1,5 +1,5 @@
 # views.py
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404,render, redirect
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
@@ -11,6 +11,10 @@ import json
 import re
 from bd.models import Parent, Utilisateur
 import logging
+from django.contrib import messages
+from django.urls import reverse
+#importation du HttpResponse
+from django.http import HttpResponse
 
 logger = logging.getLogger(__name__)
 
@@ -288,3 +292,115 @@ def inscription_parent_api(request):
             'message': 'Erreur serveur lors du traitement',
             'error': str(e)
         }, status=500)
+
+
+
+from django.contrib.auth import authenticate, login as auth_login
+
+def login_process(request):
+    """
+    Gère le processus de connexion pour tous les utilisateurs, y compris le super administrateur
+    """
+    if request.method == "POST":
+        email = request.POST.get("email")
+        password = request.POST.get("password")
+
+        # Authentification de l'utilisateur
+        user = authenticate(request, username=email, password=password)
+
+        if user is not None:
+            # Connexion de l'utilisateur
+            auth_login(request, user)
+
+            try:
+                # Récupération de l'utilisateur dans le modèle personnalisé
+                utilisateur = Utilisateur.objects.get(email=email)
+                
+                # Stockage des informations dans la session
+                request.session["user_id"] = utilisateur.id
+                request.session["nom"] = utilisateur.nom
+                request.session["prenom"] = utilisateur.prenom
+                request.session["email"] = utilisateur.email
+                request.session["role"] = utilisateur.role
+                request.session["etat_du_compte"] = utilisateur.etat_du_compte
+
+                # Vérification de l'état du compte pour les utilisateurs non-superuser
+                if not user.is_superuser and utilisateur.etat_du_compte != Utilisateur.ETAT_ACTIF:
+                    messages.error(request, "Compte inactif ou suspendu.")
+                    return redirect("login")
+
+                # Redirection selon le rôle
+                if user.is_superuser:
+                    return redirect("admin_dashboard")
+                elif utilisateur.role == Utilisateur.ROLE_ADMIN:
+                    return redirect("admin_dashboard")
+                elif utilisateur.role == Utilisateur.ROLE_ENSEIGNANT:
+                    return redirect("enseignant_dashboard")
+                elif utilisateur.role == Utilisateur.ROLE_PARENT:
+                    return redirect("parent_dashboard")
+                elif utilisateur.role == Utilisateur.ROLE_APPRENANT:
+                    return HttpResponse("Accès réservé aux apprenants.<a href='/login/'>Se connecter</a>")
+                
+            except Utilisateur.DoesNotExist:
+                # Cas du superuser qui n'existe pas dans le modèle Utilisateur
+                if user.is_superuser:
+                    # Créer un enregistrement Utilisateur pour le superuser si nécessaire
+                    utilisateur, created = Utilisateur.objects.get_or_create(
+                        email=email,
+                        defaults={
+                            'nom': user.last_name,
+                            'prenom': user.first_name,
+                            'role': Utilisateur.ROLE_ADMIN,
+                            'etat_du_compte': Utilisateur.ETAT_ACTIF
+                        }
+                    )
+                    # Stockage des informations dans la session
+                    request.session["user_id"] = utilisateur.id
+                    request.session["nom"] = utilisateur.nom
+                    request.session["prenom"] = utilisateur.prenom
+                    request.session["email"] = utilisateur.email
+                    request.session["role"] = utilisateur.role
+                    request.session["etat_du_compte"] = utilisateur.etat_du_compte
+                    return redirect("admin_dashboard")
+                else:
+                    messages.error(request, "Utilisateur introuvable.")
+                    return redirect("login")
+        else:
+            messages.error(request, "Email ou mot de passe incorrect.")
+            return redirect("login")
+
+    # Si méthode GET ou autre
+    return render(request, "login.html")
+
+    # si GET ou autre méthode
+    return render(request, "login.html")
+
+#importation du logout
+from django.contrib.auth import logout
+
+def logout_view(request):
+    """
+    Déconnexion de l'utilisateur avec nettoyage de la session
+    """
+    try:
+        # Récupérer le nom de l'utilisateur avant de supprimer la session
+        user_name = request.session.get('nom', 'Utilisateur')
+        
+        # Déconnexion Django
+        logout(request)
+        
+        # Supprimer toutes les données de session personnalisées
+        request.session.flush()
+        
+        # Message de confirmation
+        messages.success(request, f"Au revoir {user_name} ! Vous êtes maintenant déconnecté.")
+        
+        # Rediriger vers la page de connexion
+        return redirect('login')
+        
+    except Exception as e:
+        # En cas d'erreur, forcer le nettoyage et rediriger
+        request.session.flush()
+        logout(request)
+        messages.info(request, 'Vous avez été déconnecté.')
+        return redirect('login')

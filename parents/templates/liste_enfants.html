@@ -1,0 +1,269 @@
+<!-- templates/parent/enfants_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mes Enfants - Parent Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.children-list {
+    display: grid;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.child-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.child-card:hover {
+    border-color: #4f46e5;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+    transform: translateY(-2px);
+}
+
+.child-info h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.child-info p {
+    margin: 4px 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.child-info .matricule {
+    font-weight: 500;
+    color: #4f46e5;
+}
+
+.child-info .classe {
+    color: #059669;
+    font-weight: 500;
+}
+
+.child-info .moyenne {
+    color: #dc2626;
+}
+
+.child-info .moyenne.good {
+    color: #16a34a;
+}
+
+.child-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.btn-secondary:hover {
+    background: #e5e7eb;
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6b7280;
+}
+
+.empty-state i {
+    margin-bottom: 20px;
+}
+
+.empty-state h3 {
+    margin-bottom: 10px;
+    font-size: 1.5rem;
+    color: #374151;
+}
+
+.stats-summary {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #e5e7eb;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-top: 15px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #4f46e5;
+}
+
+.stat-label {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+@media (max-width: 768px) {
+    .child-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .child-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Mes Enfants</h1>
+        <p>Suivez la scolarité de vos enfants</p>
+    </div>
+
+    <!-- Résumé statistiques -->
+    <div class="stats-summary">
+        <h3>Résumé</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ total_enfants }}</div>
+                <div class="stat-label">Enfant{{ total_enfants|pluralize }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ enfants|length }}</div>
+                <div class="stat-label">Inscrit{{ enfants|length|pluralize }} à l'école</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des enfants -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Mes Enfants</h2>
+        </div>
+        <div class="card-body">
+            {% if enfants %}
+                <div class="children-list">
+                    {% for enfant in enfants %}
+                    <div class="child-card">
+                        <div class="child-info">
+                            <h3>{{ enfant.nom }} {{ enfant.prenom }}</h3>
+                            <p>Matricule: <span class="matricule">{{ enfant.matricule }}</span></p>
+                            
+                            {% if enfant.classe %}
+                                <p>Classe: <span class="classe">{{ enfant.classe.nom }}</span></p>
+                            {% else %}
+                                <p>Classe: <span style="color: #dc2626;">Non affecté</span></p>
+                            {% endif %}
+                            
+                            {% if enfant.moyenne_generale %}
+                                <p>Moyenne: 
+                                    <span class="moyenne {% if enfant.moyenne_generale >= 10 %}Bien{% endif %}">
+                                        {{ enfant.moyenne_generale }}/20
+                                    </span>
+                                </p>
+                            {% else %}
+                                <p>Moyenne: <span class="moyenne">Non disponible</span></p>
+                            {% endif %}
+                        </div>
+                        <div class="child-actions">
+                            <a href="{% url 'parent_enfant_detail' enfant.id %}" class="btn btn-primary">
+                                <i class="fas fa-eye"></i> Détails
+                            </a>
+                            <a href="{% url 'parent_enfant_notes' enfant.id %}" class="btn btn-secondary">
+                                <i class="fas fa-chart-line"></i> Notes
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-child" style="font-size: 3rem; color: #e5e7eb;"></i>
+                    <h3>Aucun enfant inscrit</h3>
+                    <p>Vos enfants apparaîtront ici une fois inscrits.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>{% endblock %}
+
+{% block extra_js %}
+<script>
+// Animation d'entrée pour les cartes d'enfants
+document.addEventListener('DOMContentLoaded', function() {
+    const childCards = document.querySelectorAll('.child-card');
+    
+    childCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+});
+
+// Fonction pour afficher plus d'informations au survol
+function showTooltip(element, content) {
+    // Implémentation optionnelle pour tooltips
+}
+</script>
+{% endblock %}

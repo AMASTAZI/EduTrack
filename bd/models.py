@@ -320,3 +320,23 @@ class Annonce(models.Model):
     def __str__(self):
         return f"Annonce: {self.titre or self.contenu[:40]}"
 
+from django.db import models
+
+class Bulletin(models.Model):
+    apprenant = models.ForeignKey(
+        "Apprenant",
+        on_delete=models.CASCADE,
+        related_name="bulletins"
+    )
+    classe = models.ForeignKey(
+        "Classe",
+        on_delete=models.CASCADE,
+        related_name="bulletins"
+    )
+    annee_scolaire = models.CharField(max_length=20)  # Exemple : "2024-2025"
+    moyenne_generale = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    fichier_pdf = models.FileField(upload_to="bulletins/", blank=True, null=True)  # lien vers fichier exporté
+    date_creation = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Bulletin - {self.apprenant.nom} {self.apprenant.prenom} ({self.classe.nom}, {self.annee_scolaire})"

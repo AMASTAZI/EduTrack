@@ -1,0 +1,35 @@
+{% extends "base_admin.html" %}
+{% block title %}Modifier une classe{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2><i class="fas fa-edit"></i> Modifier la classe</h2>
+
+  <form method="post" action="{% url 'admin_edit_classe' classe.id %}">
+    {% csrf_token %}
+    <div class="form-row">
+      <label>Code</label>
+      <input type="text" name="code" value="{{ classe.code }}" required>
+
+      <label>Nom</label>
+      <input type="text" name="nom" value="{{ classe.nom }}" required>
+
+      <label>Niveau</label>
+      <select name="niveau_id" required>
+        {% for niv in niveaux %}
+          <option value="{{ niv.id }}" {% if classe.niveau.id == niv.id %}selected{% endif %}>
+            {{ niv.libelle }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-success">
+      <i class="fas fa-save"></i> Mettre à jour
+    </button>
+    <a href="{% url 'admin_gestion_classes' %}" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i> Annuler
+    </a>
+  </form>
+</div>
+{% endblock %}

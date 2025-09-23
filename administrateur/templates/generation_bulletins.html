@@ -1,0 +1,42 @@
+{% extends "base_admin.html" %}
+{% block title %}Génération des bulletins{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h2>Génération des bulletins</h2>
+  
+    <div class="card">
+      <form method="post" action="{% url 'admin_generate_bulletins' %}">
+        {% csrf_token %}
+        <div class="form-row">
+          <label>Classe</label>
+          <select name="classe_id" required>
+            <option value="">-- Choisir une classe --</option>
+            {% for c in classes %}<option value="{{ c.id }}">{{ c.code }} - {{ c.nom }}</option>{% endfor %}
+          </select>
+  
+          <label>Année scolaire</label>
+          <input type="text" name="annee" placeholder="2024-2025" required>
+  
+          <button class="btn btn-primary" type="submit"><i class="fas fa-file-export"></i> Générer & Exporter PDF</button>
+        </div>
+      </form>
+    </div>
+  
+    <div class="card">
+      <h3>Bulletins générés récemment</h3>
+      <ul>
+        {% for b in bulletins %}
+          <li>
+            {{ b.nom }} — <a href="{{ b.fichier_url }}" target="_blank" class="btn">Télécharger</a>
+          </li>
+        {% empty %}
+          <li>Aucun bulletin récent.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  
+    <p class="muted">Astuce : l'export PDF peut utiliser ReportLab, WeasyPrint ou xhtml2pdf selon ton choix technique.</p>
+  </section>
+  {% endblock %}
+  

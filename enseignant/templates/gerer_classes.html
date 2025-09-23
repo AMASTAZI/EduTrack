@@ -1,0 +1,26 @@
+<section class="panel">
+  <h2>Gérer mes classes</h2>
+
+  <p>Liste des classes où vous intervenez :</p>
+  <table class="table">
+    <thead>
+      <tr><th>#</th><th>Code</th><th>Nom</th><th>Effectif</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for c in classes %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ c.code }}</td>
+          <td>{{ c.nom }}</td>
+          <td>{{ c.effectif }}</td>
+          <td>
+            <a class="btn" href="{% url 'classe_detail' c.id %}">Voir</a>
+            <a class="btn" href="{% url 'classe_edit' c.id %}">Modifier</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Vous n'êtes affecté à aucune classe.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

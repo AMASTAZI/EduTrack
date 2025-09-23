@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduTrack - Administrateur{% endblock %}</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="{% static 'css/admin_dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin_templates.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- HEADER -->
+    <header class="dash-header">
+      <div class="left">
+        <h1><i class="fas fa-user-shield"></i> EduTrack - Admin</h1>
+        {% if request.user.is_authenticated %}
+          <p>Connecté : {{ request.user.prenom }} {{ request.user.nom }}</p>
+        {% endif %}
+      </div>
+      <div class="right">
+        <a href="{% url 'logout' %}" class="btn-logout">
+          <i class="fas fa-sign-out-alt"></i> Déconnexion
+        </a>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="dash-body">
+      <!-- SIDEBAR -->
+      <aside class="dash-sidebar">
+        <nav>
+          <ul>
+            <li><a href="{% url 'admin_gestion_classes' %}" class="nav-link active"><i class="fas fa-school"></i> Gérer les classes</a></li>
+            <li><a href="{% url 'admin_generation_bulletins' %}" class="nav-link"><i class="fas fa-file-pdf"></i> Générer bulletins</a></li>
+            <li><a href="{% url 'admin_suivi_paiements' %}" class="nav-link"><i class="fas fa-wallet"></i> Suivi paiements</a></li>
+            <li><a href="{% url 'admin_gestion_utilisateurs' %}" class="nav-link"><i class="fas fa-users-cog"></i> Gestion utilisateurs</a></li>
+            <li><a href="{% url 'admin_rapports_statistiques' %}" class="nav-link"><i class="fas fa-chart-line"></i> Rapports & stats</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- MAIN -->
+      <main class="dash-main" id="admin-main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="dash-footer">
+      <small>© {{ now.year }} EduTrack — Tableau de bord Administrateur</small>
+    </footer>
+  </div>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

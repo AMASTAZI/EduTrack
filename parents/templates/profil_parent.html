@@ -1,0 +1,28 @@
+<!-- profil_parent.html (partial pour chargement dynamique) -->
+<div class="content-placeholder">
+    <h2><i class="fas fa-user"></i> Profil Parent</h2>
+    <form method="post" action="{% url 'update_profil_parent' %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Nom: </label>
+            <input type="text" name="nom" value="{{ user.nom }}" required>
+        </div>
+        <div class="form-group">
+            <label>Prénom: </label>
+            <input type="text" name="prenom" value="{{ user.prenom }}" required>
+        </div>
+        <div class="form-group">
+            <label>Téléphone: </label>
+            <input type="text" name="telephone" value="{{ user.telephone }}">
+        </div>
+        <div class="form-group">
+            <label>Adresse: </label>
+            <input type="text" name="adresse" value="{{ user.adresse }}">
+        </div>
+        <div class="form-group">
+            <label>Profession: </label>
+            <input type="text" name="profession" value="{{ user.profession }}">
+        </div>
+        <button type="submit" style="background: #28A745; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px;">Mettre à jour</button>
+    </form>
+</div>

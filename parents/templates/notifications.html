@@ -1,0 +1,14 @@
+<!-- notifications.html (partial) -->
+<div class="content-placeholder">
+    <h2><i class="fas fa-bell"></i> Notifications</h2>
+    <ul style="list-style: none;">
+        {% for notification in notifications %}
+        <li style="padding: 1rem; border-bottom: 1px solid #ddd; background: {% if notification.lue %}#f8f9fa{% else %}#fff3cd{% endif %}">
+            {{ notification.contenu }} - {{ notification.date|date:"d/m/Y" }}
+            {% if not notification.lue %}<span style="color: #007BFF;">(Nouvelle)</span>{% endif %}
+        </li>
+        {% empty %}
+        <li>Aucune notification.</li>
+        {% endfor %}
+    </ul>
+</div>

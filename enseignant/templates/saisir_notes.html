@@ -1,0 +1,85 @@
+{# Ce fichier est inclus dans le dashboard. Il attend dans le contexte : classes (liste des classes enseignées), cours_by_class (dict), apprenants_by_class (dict) #}
+
+<section class="panel">
+  <h2>Saisir les notes</h2>
+
+  <form id="form-saisir-notes" method="post" action="{% url 'enseignant_saisir_notes' %}">
+    {% csrf_token %}
+    <div class="form-row">
+      <label for="classe">Classe</label>
+      <select name="classe_id" id="classe" required>
+        <option value="">-- Choisir une classe --</option>
+        {% for classe in classes %}
+          <option value="{{ classe.id }}">{{ classe.code }} - {{ classe.nom }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="cours">Cours</label>
+      <select name="cours_id" id="cours" required>
+        <option value="">-- Choisir un cours --</option>
+      </select>
+
+      <label for="type_eval">Type d'évaluation</label>
+      <select name="type_evaluation" id="type_eval">
+        <option value="DEVOIR">Devoir</option>
+        <option value="CONTROLE">Contrôle</option>
+        <option value="EXAMEN">Examen</option>
+      </select>
+    </div>
+
+    <div id="apprenants-list">
+      <!-- La liste des apprenants s'injecte ici côté client après choix de classe -->
+      <p class="muted">Sélectionnez une classe pour afficher les apprenants.</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-primary" type="submit">Enregistrer les notes et notifier les parents</button>
+    </div>
+  </form>
+</section>
+
+<script>
+  // Données envoyées depuis la vue : cours_by_class (JSON-serializable), apprenants_by_class
+  const coursByClass = {{ cours_by_class_json|safe }};
+  const apprenantsByClass = {{ apprenants_by_class_json|safe }};
+
+  const selectClasse = document.getElementById('classe');
+  const selectCours = document.getElementById('cours');
+  const apprListDiv = document.getElementById('apprenants-list');
+
+  selectClasse.addEventListener('change', function() {
+    const classId = this.value;
+    // remplir cours
+    selectCours.innerHTML = '<option value="">-- Choisir un cours --</option>';
+    if (coursByClass[classId]) {
+      coursByClass[classId].forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id; opt.textContent = c.intitule;
+        selectCours.appendChild(opt);
+      });
+    }
+    // afficher apprenants
+    apprListDiv.innerHTML = '';
+    if (apprenantsByClass[classId] && apprenantsByClass[classId].length) {
+      const table = document.createElement('table');
+      table.className = "table";
+      table.innerHTML = `<thead><tr><th>#</th><th>Matricule</th><th>Nom</th><th>Note</th></tr></thead>`;
+      const tbody = document.createElement('tbody');
+      apprenantsByClass[classId].forEach((a, idx) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${idx+1}</td>
+          <td>${a.matricule}</td>
+          <td>${a.nom_prenom}</td>
+          <td>
+            <input type="number" step="0.01" min="0" max="20" name="note_${a.id}" class="input-note" />
+          </td>`;
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+      apprListDiv.appendChild(table);
+    } else {
+      apprListDiv.innerHTML = '<p class="muted">Aucun apprenant trouvé pour cette classe.</p>';
+    }
+  });
+</script>

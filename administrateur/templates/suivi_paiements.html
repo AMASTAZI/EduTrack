@@ -1,0 +1,58 @@
+{% extends "base_admin.html" %}
+{% block title %}Paiements & Abonnements{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h2>Suivi des paiements</h2>
+  
+    <!-- Recherche / filtre -->
+    <div class="card">
+      <form method="get" action="{% url 'admin_suivi_paiements' %}">
+        <div class="form-row">
+          <input type="text" name="q" placeholder="Rechercher par élève, parent, référence..." value="{{ request.GET.q|default:'' }}">
+          <select name="statut">
+            <option value="">Tous statuts</option>
+            <option value="EN_ATTENTE">En attente</option>
+            <option value="EFFECTUE">Effectué</option>
+            <option value="ECHOUÉ">Échoué</option>
+          </select>
+          <button class="btn" type="submit">Filtrer</button>
+        </div>
+      </form>
+    </div>
+  
+    <!-- Table paiements -->
+    <div class="card">
+      <table class="table">
+        <thead><tr><th>#</th><th>Apprenant</th><th>Parent</th><th>Montant</th><th>Date</th><th>Mode</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for p in paiements %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ p.apprenant.full_name }}</td>
+              <td>{{ p.parent.full_name }}</td>
+              <td>{{ p.montant }}</td>
+              <td>{{ p.date_paiement }}</td>
+              <td>{{ p.get_mode_paiement_display }}</td>
+              <td>{{ p.get_statut_display }}</td>
+              <td>
+                {% if p.statut != 'EFFECTUE' %}
+                  <form method="post" action="{% url 'admin_validate_paiement' p.id %}">{% csrf_token %}
+                    <button class="btn btn-primary" type="submit">Valider</button>
+                  </form>
+                {% endif %}
+                <a class="btn" href="{% url 'admin_paiement_detail' p.id %}">Voir</a>
+                <form method="post" action="{% url 'admin_send_relance' p.id %}" style="display:inline">{% csrf_token %}
+                  <button class="btn btn-warning" type="submit">Envoyer relance</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8">Aucun paiement trouvé.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endblock %}
+  

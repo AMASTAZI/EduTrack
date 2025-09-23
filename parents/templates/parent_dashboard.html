@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}EduTrack - Parent Dashboard{% endblock %}
+
+{% block header %}
+<header>
+    <div class="logo">EduTrack</div>
+    <button class="hamburger"><i class="fas fa-bars"></i></button>
+    <div class="user-info">
+        <span>Bonjour, {{ request.session.nom }} (Parent)</span>
+        <button class="logout" onclick="window.location.href='{% url 'logout' %}'">
+            <i class="fas fa-sign-out-alt"></i> Déconnexion
+        </button>
+    </div>
+</header>
+{% endblock %}
+
+{% block sidebar %}
+<nav class="sidebar">
+    <ul>
+        <li data-url="{% url 'profil_parent' %}" class="menu-item">
+            <i class="fas fa-user"></i> Profil Parent
+        </li>
+        <li data-url="{% url 'liste_enfants' %}" class="menu-item">
+            <i class="fas fa-users"></i> Liste des Enfants
+        </li>
+        <li data-url="{% url 'suivi_notes_absences' %}" class="menu-item">
+            <i class="fas fa-chart-bar"></i> Notes & Absences
+        </li>
+        <li data-url="{% url 'paiements' %}" class="menu-item">
+            <i class="fas fa-credit-card"></i> Paiements
+        </li>
+        <li data-url="{% url 'messagerie' %}" class="menu-item">
+            <i class="fas fa-envelope"></i> Messagerie
+        </li>
+        <li data-url="{% url 'notifications' %}" class="menu-item">
+            <i class="fas fa-bell"></i> Notifications
+        </li>
+    </ul>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div id="main-content" class="content-placeholder">
+    <h2>Tableau de Bord Parent</h2>
+    <p>Cliquez sur un élément de la barre latérale pour charger le contenu.</p>
+</div>
+{% endblock %}

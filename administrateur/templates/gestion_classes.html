@@ -1,0 +1,164 @@
+{% extends "base_admin.html" %}
+{% block title %}Gestion des Classes{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2><i class="fas fa-school"></i> Gérer les classes</h2>
+
+  <!-- Formulaire création -->
+  <div class="card">
+    <h3><i class="fas fa-plus-circle"></i> Créer une nouvelle classe</h3>
+    <form id="form-create-classe" method="post" action="{% url 'admin_create_classe' %}">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group">
+          <label for="code">Code de la classe</label>
+          <input type="text" id="code" name="code" placeholder="ex: 3A" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="nom">Nom de la classe</label>
+          <input type="text" id="nom" name="nom" placeholder="ex: 3ème A" required>
+        </div>
+
+        <div class="form-group">
+          <label for="niveau_select">Niveau</label>
+          <select id="niveau_select" name="niveau_id" required>
+            <option value="">-- Choisir un niveau --</option>
+            {% for niv in niveaux %}
+              <option value="{{ niv.id }}">{{ niv.libelle }}</option>
+            {% endfor %}
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+
+        <!-- Champ caché pour "Autre" -->
+        <div class="form-group" id="autre_niveau_group" style="display:none;">
+          <label for="autre_niveau">Nouveau niveau</label>
+          <input type="text" id="autre_niveau" name="autre_niveau" 
+                 placeholder="Saisir le nouveau niveau">
+        </div>
+
+        <div class="form-group">
+          <label for="effectif">Effectif</label>
+          <input type="number" id="effectif" name="effectif" min="0" value="0">
+        </div>
+
+        <div class="form-group">
+          <button class="btn btn-primary" type="submit">
+            <i class="fas fa-plus"></i> Créer la classe
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Liste des classes -->
+  <div class="card">
+    <h3><i class="fas fa-list"></i> Liste des classes</h3>
+    {% if classes %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Code</th>
+              <th>Nom</th>
+              <th>Niveau</th>
+              <th>Effectif</th>
+              <th>Enseignants</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in classes %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ c.code }}</strong></td>
+                <td>{{ c.nom }}</td>
+                <td>
+                  <span class="badge badge-info">{{ c.niveau.libelle }}</span>
+                </td>
+                <td>
+                  <span class="badge badge-secondary">{{ c.effectif }} élèves</span>
+                </td>
+                <td>
+                  {% if c.enseignants.all %}
+                    {% for enseignant in c.enseignants.all %}
+                      <span class="badge badge-light">{{ enseignant.nom }} {{ enseignant.prenom }}</span>
+                    {% endfor %}
+                  {% else %}
+                    <span class="text-muted">Aucun enseignant</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin_edit_classe' c.id %}">
+                      <i class="fas fa-edit"></i> Modifier
+                    </a>
+                    <a class="btn btn-sm btn-outline-success" href="{% url 'admin_affecter_enseignants' c.id %}">
+                      <i class="fas fa-chalkboard-teacher"></i> Enseignants
+                    </a>
+                    <form method="post" action="{% url 'admin_delete_classe' c.id %}" style="display:inline">
+                      {% csrf_token %}
+                      <button class="btn btn-sm btn-outline-danger" type="submit" 
+                              onclick="return confirm('Êtes-vous sûr de vouloir supprimer la classe {{ c.code }} ?')">
+                        <i class="fas fa-trash"></i> Supprimer
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <i class="fas fa-school fa-3x text-muted"></i>
+        <h4>Aucune classe trouvée</h4>
+        <p>Créez votre première classe en utilisant le formulaire ci-dessus.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Gestion du champ "Autre" pour les niveaux
+    const niveauSelect = document.getElementById('niveau_select');
+    const autreNiveauGroup = document.getElementById('autre_niveau_group');
+    const autreNiveauInput = document.getElementById('autre_niveau');
+    
+    if (niveauSelect && autreNiveauGroup && autreNiveauInput) {
+      niveauSelect.addEventListener('change', function() {
+        if (this.value === 'autre') {
+          autreNiveauGroup.style.display = 'block';
+          autreNiveauInput.required = true;
+          autreNiveauInput.focus();
+        } else {
+          autreNiveauGroup.style.display = 'none';
+          autreNiveauInput.required = false;
+          autreNiveauInput.value = '';
+        }
+      });
+    }
+
+    // Confirmation avant suppression
+    const deleteButtons = document.querySelectorAll('button[type="submit"]');
+    deleteButtons.forEach(button => {
+      if (button.textContent.includes('Supprimer')) {
+        button.addEventListener('click', function(e) {
+          const classeCode = this.closest('tr').querySelector('td:nth-child(2)').textContent;
+          if (!confirm(`Êtes-vous sûr de vouloir supprimer la classe ${classeCode} ?`)) {
+            e.preventDefault();
+          }
+        });
+      }
+    });
+  });
+</script>
+{% endblock %}
+
+{% endblock %}

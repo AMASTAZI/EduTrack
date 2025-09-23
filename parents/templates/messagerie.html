@@ -1,0 +1,19 @@
+<!-- messagerie.html (partial) -->
+<div class="content-placeholder">
+    <h2><i class="fas fa-envelope"></i> Messagerie avec Enseignants</h2>
+    <div style="display: flex; gap: 1rem;">
+        <select id="enseignant-select">
+            {% for enseignant in enseignants %}
+            <option value="{{ enseignant.id }}">{{ enseignant.full_name }}</option>
+            {% endfor %}
+        </select>
+        <button onclick="loadMessages()">Charger Messages</button>
+    </div>
+    <div id="messages-list" style="margin-top: 1rem; background: white; padding: 1rem; border-radius: 8px;">
+        <!-- Messages chargés dynamiquement -->
+    </div>
+    <form id="message-form" style="margin-top: 1rem;">
+        <textarea placeholder="Votre message..."></textarea>
+        <button type="submit">Envoyer</button>
+    </form>
+</div>

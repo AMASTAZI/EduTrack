@@ -13,6 +13,9 @@ urlpatterns = [
     path('api/inscription-parent/', views.inscription_parent_api, name='inscription_parent_api'),
     
     # URL de connexion (à adapter selon votre configuration)
-     path('login/', views.login, name='login'),
+    path('login/', views.login, name='login'),
+    path('login_process/', views.login_process,name='login_process'),
+    path('logout_view/',views.logout_view,name='logout')
     
+
 ]

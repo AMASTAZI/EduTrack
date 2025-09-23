@@ -1,0 +1,43 @@
+{% extends "base_admin.html" %}
+{% load static %}
+
+{% block title %}Admin - EduTrack{% endblock %}
+
+{% block content %}
+  {% include "gestion_classes.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Navigation dynamique
+      document.querySelectorAll('.nav-link').forEach(link=>{
+        link.addEventListener('click', function(e){
+          e.preventDefault();
+          document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+          this.classList.add('active');
+          const url = this.dataset.include;
+          fetch(url, {headers: {'X-Requested-With':'XMLHttpRequest'}})
+            .then(r => r.text())
+            .then(html => {
+              document.getElementById('admin-main').innerHTML = html;
+              document.getElementById('admin-main').classList.add('fade-in');
+              setTimeout(()=> document.getElementById('admin-main').classList.remove('fade-in'), 300);
+            })
+            .catch(()=> alert('Erreur de chargement. Rechargez la page.'));
+        });
+      });
+    const selectNiveau = document.getElementById("niveau_select");
+    const autreNiveau = document.getElementById("autre_niveau");
+
+    selectNiveau.addEventListener("change", function () {
+      if (this.value === "autre") {
+        autreNiveau.style.display = "inline-block";
+        autreNiveau.required = true;
+      } else {
+        autreNiveau.style.display = "none";
+        autreNiveau.required = false;
+      }
+    });
+
+</script>
+{% endblock %}

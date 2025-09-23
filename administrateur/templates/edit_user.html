@@ -1,0 +1,17 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Modifier utilisateur{% endblock %}
+
+{% block content %}
+  <h2>Modifier l’utilisateur</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="text" name="nom" value="{{ user.nom }}" required>
+    <input type="text" name="prenom" value="{{ user.prenom }}" required>
+    <input type="email" name="email" value="{{ user.email }}" required>
+    <select name="role" required>
+      <option value="ENSEIGNANT" {% if user.role == 'ENSEIGNANT' %}selected{% endif %}>Enseignant</option>
+      <option value="APPRENANT" {% if user.role == 'APPRENANT' %}selected{% endif %}>Apprenant</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+  </form>
+{% endblock %}

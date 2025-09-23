@@ -1,0 +1,55 @@
+{% extends "base_admin.html" %}
+{% block title %}Rapports & Statistiques{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h2>Rapports & statistiques</h2>
+  
+    <div class="card">
+      <h3>Taux d'assiduité par classe</h3>
+      <canvas id="chart-assiduite" width="800" height="300"></canvas>
+    </div>
+  
+    <div class="card">
+      <h3>Performance académique (moyennes)</h3>
+      <canvas id="chart-performance" width="800" height="300"></canvas>
+    </div>
+  
+    <div class="card">
+      <h3>Détails</h3>
+      <p>Utilisez les filtres pour afficher les données par période, classe ou matière.</p>
+    </div>
+  </section>
+  {% endblock %}
+  
+  {% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Données renvoyées par la vue : assiduite_data et performance_data sont des objets JSON
+    const assiduiteData = {{ assiduite_data_json|safe }};
+    const performanceData = {{ performance_data_json|safe }};
+  
+    // Chart assiduité (barres)
+    const ctxA = document.getElementById('chart-assiduite').getContext('2d');
+    new Chart(ctxA, {
+      type: 'bar',
+      data: {
+        labels: assiduiteData.labels,
+        datasets: [{ label: "Taux d'assiduité (%)", data: assiduiteData.values }]
+      },
+      options: { responsive:true }
+    });
+  
+    // Chart performance (line)
+    const ctxP = document.getElementById('chart-performance').getContext('2d');
+    new Chart(ctxP, {
+      type: 'line',
+      data: {
+        labels: performanceData.labels,
+        datasets: [{ label: "Moyenne générale", data: performanceData.values, fill:false }]
+      },
+      options: { responsive:true }
+    });
+  </script>
+  {% endblock %}
+  

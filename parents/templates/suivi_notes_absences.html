@@ -1,0 +1,25 @@
+<!-- suivi_notes_absences.html (partial) -->
+<div class="content-placeholder">
+    <h2><i class="fas fa-chart-bar"></i> Suivi Notes & Absences</h2>
+    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+        <select id="enfant-select">
+            {% for enfant in enfants %}
+            <option value="{{ enfant.id }}">{{ enfant.full_name }}</option>
+            {% endfor %}
+        </select>
+        <button onclick="loadNotes()">Charger Notes</button>
+        <button onclick="loadAbsences()">Charger Absences</button>
+    </div>
+    <div id="notes-table"></div>
+    <div id="absences-table"></div>
+    <script>
+        function loadNotes() {
+            // Exemple JS pour fetch /notes/<enfant_id>/
+            const enfantId = document.getElementById('enfant-select').value;
+            fetch(`/parent/notes/${enfantId}/`)
+                .then(res => res.text())
+                .then(html => document.getElementById('notes-table').innerHTML = html);
+        }
+        // Similaire pour absences
+    </script>
+</div>

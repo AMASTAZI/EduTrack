@@ -1,0 +1,235 @@
+<!-- base.html (updated with professional JS) -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduTrack - Parent Dashboard{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS global pour un design moderne, responsive */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; color: #333; overflow-x: hidden; }
+        .container { display: flex; min-height: 100vh; flex-direction: column; }
+        header { background: linear-gradient(135deg, #007BFF, #0056b3); color: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: relative; z-index: 10; }
+        .logo { font-size: 1.5rem; font-weight: bold; }
+        .hamburger { display: none; background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        .user-info { display: flex; align-items: center; gap: 1rem; }
+        .logout { background: #dc3545; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; transition: all 0.3s ease; }
+        .logout:hover { background: #c82333; transform: translateY(-1px); }
+        .sidebar { width: 250px; background: #343a40; color: white; padding: 1rem 0; position: fixed; height: 100vh; overflow-y: auto; transition: transform 0.3s ease; z-index: 5; left: 0; top: 0; }
+        .sidebar ul { list-style: none; }
+        .sidebar li { padding: 1rem; border-bottom: 1px solid #495057; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; }
+        .sidebar li:hover { background: #007BFF; transform: translateX(5px); }
+        .sidebar i { margin-right: 0.5rem; width: 20px; text-align: center; }
+        .sidebar li.active { background: #0056b3; }
+        main { margin-left: 250px; padding: 2rem; flex: 1; transition: margin-left 0.3s ease; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .content-placeholder { min-height: 400px; padding: 2rem; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); animation: slideIn 0.5s ease; }
+        .loading { display: none; text-align: center; padding: 2rem; }
+        .loading i { font-size: 2rem; color: #007BFF; animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        footer { background: #343a40; color: white; text-align: center; padding: 1rem; margin-top: auto; }
+        /* Responsive */
+        @media (max-width: 768px) { 
+            .hamburger { display: block; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            main { margin-left: 0; } 
+        }
+        /* Form and table animations */
+        .form-group { margin-bottom: 1rem; animation: fadeIn 0.3s ease; }
+        table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 8px; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #ddd; transition: background 0.3s; }
+        tr:hover { background: #f8f9fa; transform: scale(1.01); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% block header %}
+        <!-- Header sera surchargé dans les enfants si besoin -->
+        {% endblock %}
+        {% block sidebar %}
+        <!-- Sidebar sera surchargée -->
+        {% endblock %}
+        <main>
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner"></i>
+                <p>Chargement...</p>
+            </div>
+            {% block content %}
+            <div id="main-content" class="content-placeholder">
+                <h2>Bienvenue dans votre tableau de bord, {{ user.full_name }}!</h2>
+                <p>Sélectionnez une option dans la barre latérale pour commencer.</p>
+            </div>
+            {% endblock %}
+        </main>
+        {% block footer %}
+        <footer>&copy; 2025 EduTrack. Tous droits réservés.</footer>
+        {% endblock %}
+    </div>
+    <script>
+        class DashboardAnimator {
+            constructor() {
+                this.sidebar = document.querySelector('.sidebar');
+                this.hamburger = document.querySelector('.hamburger');
+                this.mainContent = document.getElementById('main-content');
+                this.loading = document.getElementById('loading');
+                this.init();
+            }
+    
+            init() {
+                this.setupEventListeners();
+                this.animateInitialLoad();
+            }
+    
+            setupEventListeners() {
+                // Hamburger menu pour mobile
+                if (this.hamburger) {
+                    this.hamburger.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.sidebar.classList.toggle('open');
+                        const overlay = document.querySelector('.overlay');
+                        if (!overlay && this.sidebar.classList.contains('open')) {
+                            const newOverlay = document.createElement('div');
+                            newOverlay.className = 'overlay';
+                            newOverlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 4;';
+                            newOverlay.addEventListener('click', () => {
+                                this.sidebar.classList.remove('open');
+                                newOverlay.remove();
+                            });
+                            document.body.appendChild(newOverlay);
+                        } else if (overlay && !this.sidebar.classList.contains('open')) {
+                            overlay.remove();
+                        }
+                    });
+                }
+    
+                // Écouteurs pour sidebar
+                const menuItems = document.querySelectorAll('.menu-item');
+                menuItems.forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        e.preventDefault(); // Empêche tout comportement par défaut
+                        e.stopPropagation(); // Évite la propagation
+                        const url = item.dataset.url;
+                        if (url) {
+                            this.loadContent(url);
+                            // Mettre en surbrillance l'élément actif
+                            menuItems.forEach(i => i.classList.remove('active'));
+                            item.classList.add('active');
+                        }
+                        // Fermer sidebar sur mobile
+                        if (window.innerWidth <= 768) {
+                            this.sidebar.classList.remove('open');
+                            const overlay = document.querySelector('.overlay');
+                            if (overlay) overlay.remove();
+                        }
+                    });
+                });
+    
+                // Animation sur scroll
+                const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.style.opacity = '1';
+                            entry.target.style.transform = 'translateY(0)';
+                        }
+                    });
+                }, observerOptions);
+    
+                const contents = document.querySelectorAll('.content-placeholder');
+                contents.forEach(content => {
+                    content.style.opacity = '0';
+                    content.style.transform = 'translateY(20px)';
+                    content.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                    observer.observe(content);
+                });
+            }
+    
+            async loadContent(url) {
+                this.showLoading(true);
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' } // Pour Django
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const html = await response.text();
+                    this.mainContent.innerHTML = html;
+                    this.mainContent.style.opacity = '0';
+                    this.mainContent.style.transform = 'translateY(10px)';
+                    await this.wait(50);
+                    this.mainContent.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                    this.mainContent.style.opacity = '1';
+                    this.mainContent.style.transform = 'translateY(0)';
+                    // Réappliquer observer pour nouveaux éléments
+                    const newContents = this.mainContent.querySelectorAll('.content-placeholder');
+                    newContents.forEach(content => {
+                        content.style.opacity = '0';
+                        content.style.transform = 'translateY(20px)';
+                        content.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                        observer.observe(content);
+                    });
+                    // Réinitialiser les formulaires ou scripts spécifiques
+                    this.rebindScripts();
+                } catch (error) {
+                    console.error('Erreur lors du chargement:', error);
+                    this.mainContent.innerHTML = '<div class="content-placeholder"><p>Erreur de chargement. Veuillez réessayer.</p></div>';
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+    
+            showLoading(show) {
+                this.loading.style.display = show ? 'block' : 'none';
+                this.mainContent.style.opacity = show ? '0.5' : '1';
+            }
+    
+            animateInitialLoad() {
+                document.body.style.opacity = '0';
+                document.body.style.transition = 'opacity 0.8s ease';
+                setTimeout(() => {
+                    document.body.style.opacity = '1';
+                }, 100);
+            }
+    
+            rebindScripts() {
+                // Réattacher les scripts spécifiques aux partials (ex: formulaires)
+                const scripts = this.mainContent.querySelectorAll('script');
+                scripts.forEach(script => {
+                    const newScript = document.createElement('script');
+                    newScript.textContent = script.textContent;
+                    script.parentNode.replaceChild(newScript, script);
+                });
+            }
+    
+            wait(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+    
+        document.addEventListener('DOMContentLoaded', () => {
+            new DashboardAnimator();
+        });
+    
+        // Fonctions utilitaires pour partials
+        window.loadNotes = async function(enfantId) {
+            const dashboard = new DashboardAnimator();
+            dashboard.loadContent(`/parent/notes/${enfantId}/`);
+        };
+    
+        window.loadAbsences = async function(enfantId) {
+            const dashboard = new DashboardAnimator();
+            dashboard.loadContent(`/parent/absences/${enfantId}/`);
+        };
+    
+        window.effectuerPaiement = function() {
+            alert('Redirection vers formulaire de paiement...');
+            // Peut être remplacé par un fetch vers un formulaire de paiement
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1083 @@
+{% extends "base_admin.html" %}
+{% block title %}Gestion des Utilisateurs{% endblock %}
+
+{% block content %}
+{% load static %}
+<section class="panel">
+  <h2><i class="fas fa-users-cog"></i> Gestion des utilisateurs</h2>
+
+  <!-- Onglets de navigation -->
+  <div class="tabs">
+    <button class="tab-button active" onclick="showTab('enseignants', this)">
+      <i class="fas fa-chalkboard-teacher"></i> Enseignants
+    </button>
+    <button class="tab-button" onclick="showTab('apprenants', this)">
+      <i class="fas fa-user-graduate"></i> Apprenants
+    </button>
+    <button class="tab-button" onclick="showTab('parents', this)">
+      <i class="fas fa-user-friends"></i> Parents
+    </button>
+  </div>
+
+  <!-- ================== ENSEIGNANTS ================== -->
+  <div id="enseignants-tab" class="tab-content active">
+  <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-chalkboard-teacher"></i> Liste des enseignants</h3>
+        <button class="btn btn-primary" onclick="openAddModal('enseignant')">
+          <i class="fas fa-plus"></i> Ajouter un enseignant
+        </button>
+      </div>
+      
+      {% if enseignants %}
+        <div class="table-responsive">
+    <table class="table">
+      <thead>
+              <tr>
+                <th>#</th>
+                <th>Nom complet</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Spécialité</th>
+                <th>Grade</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+      </thead>
+      <tbody>
+        {% for e in enseignants %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+                <td>
+                  <div class="user-info">
+                    <div class="user-avatar">
+                      <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div>
+                      <strong>{{ e.nom }} {{ e.prenom }}</strong>
+              </div>
+            </div>
+          </td>
+                <td>{{ e.email }}</td>
+                <td>{{ e.telephone|default:"Non renseigné" }}</td>
+                <td>{{ e.specialite|default:"Non définie" }}</td>
+                <td>{{ e.grade|default:"Non défini" }}</td>
+                <td>
+                  <span class="badge badge-{% if e.etat_du_compte == 'ACTIF' %}success{% else %}warning{% endif %}">
+                    {{ e.get_etat_du_compte_display }}
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('{{ e.id }}', 'enseignant')">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-success" onclick="openAssignModal('{{ e.id }}', 'classe')">
+                      <i class="fas fa-chalkboard"></i>
+                    </button>
+                    <a href="{% url 'admin_toggle_user' e.id %}" class="btn btn-sm btn-outline-warning">
+                      <i class="fas fa-eye{% if e.etat_du_compte == 'ACTIF' %}-slash{% endif %}"></i>
+                    </a>
+                    <a href="{% url 'admin_delete_user' e.id %}" 
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer l\'enseignant {{ e.nom }} {{ e.prenom }} ?')">
+                      <i class="fas fa-trash"></i>
+                    </a>
+                  </div>
+                </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="fas fa-chalkboard-teacher fa-3x text-muted"></i>
+          <h4>Aucun enseignant trouvé</h4>
+          <p>Créez votre premier enseignant en utilisant le bouton ci-dessus.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ================== APPRENANTS ================== -->
+  <div id="apprenants-tab" class="tab-content">
+  <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-user-graduate"></i> Liste des apprenants</h3>
+        <button class="btn btn-primary" onclick="openAddModal('apprenant')">
+          <i class="fas fa-plus"></i> Ajouter un apprenant
+        </button>
+      </div>
+      
+      {% if apprenants %}
+        <div class="table-responsive">
+    <table class="table">
+      <thead>
+              <tr>
+                <th>#</th>
+                <th>Nom complet</th>
+                <th>Email</th>
+                <th>Matricule</th>
+                <th>Classe</th>
+                <th>Parent</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+      </thead>
+      <tbody>
+        {% for a in apprenants %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+                <td>
+                  <div class="user-info">
+                    <div class="user-avatar">
+                      <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <div>
+                      <strong>{{ a.nom }} {{ a.prenom }}</strong>
+                    </div>
+                  </div>
+                </td>
+          <td>{{ a.email }}</td>
+                <td><span class="badge badge-info">{{ a.matricule }}</span></td>
+                <td>
+                  {% if a.classe %}
+                    <span class="badge badge-secondary">{{ a.classe.code }}</span>
+                  {% else %}
+                    <select onchange="assignClasse({{ a.id }}, this.value)">
+                      <option value="">-- Affecter une classe --</option>
+                      {% for c in classes %}
+                        <option value="{{ c.id }}">{{ c.code }}</option>
+                      {% endfor %}
+                    </select>
+                  {% endif %}
+                </td>
+                
+                <td>
+                  {% if a.idparent %}
+                    {{ a.idparent.nom }} {{ a.idparent.prenom }}
+                  {% else %}
+                    <span class="text-muted">Non défini</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge badge-{% if a.etat_du_compte == 'ACTIF' %}success{% else %}warning{% endif %}">
+                    {{ a.get_etat_du_compte_display }}
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('{{ a.id }}', 'apprenant')">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-success" onclick="openAssignModal('{{ a.id }}', 'parent')">
+                      <i class="fas fa-user-friends"></i>
+                    </button>
+                    <a href="{% url 'admin_toggle_user' a.id %}" class="btn btn-sm btn-outline-warning">
+                      <i class="fas fa-eye{% if a.etat_du_compte == 'ACTIF' %}-slash{% endif %}"></i>
+                    </a>
+                    <a href="{% url 'admin_delete_user' a.id %}" 
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer l\'apprenant {{ a.nom }} {{ a.prenom }} ?')">
+                      <i class="fas fa-trash"></i>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="fas fa-user-graduate fa-3x text-muted"></i>
+          <h4>Aucun apprenant trouvé</h4>
+          <p>Créez votre premier apprenant en utilisant le bouton ci-dessus.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ================== PARENTS ================== -->
+  <div id="parents-tab" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-user-friends"></i> Liste des parents</h3>
+        <button class="btn btn-primary" onclick="openAddModal('parent')">
+          <i class="fas fa-plus"></i> Ajouter un parent
+        </button>
+      </div>
+      
+      {% if parents %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nom complet</th>
+                <th>Email</th>
+                <th>Téléphone</th>
+                <th>Sexe</th>
+                <th>Enfants</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in parents %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                  <div class="user-info">
+                    <div class="user-avatar">
+                      <i class="fas fa-user-friends"></i>
+                    </div>
+                    <div>
+                      <strong>{{ p.nom }} {{ p.prenom }}</strong>
+              </div>
+            </div>
+          </td>
+                <td>{{ p.email }}</td>
+                <td>{{ p.telephone|default:"Non renseigné" }}</td>
+                <td>{{ p.sexe|default:"Non définie" }}</td>
+                <td>
+                  <span class="badge badge-info">{{ p.enfants.count }} enfant{{ p.enfants.count|pluralize }}</span>
+                </td>
+                <td>
+                  <span class="badge badge-{% if p.etat_du_compte == 'ACTIF' %}success{% else %}warning{% endif %}">
+                    {{ p.get_etat_du_compte_display }}
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('{{ p.id }}', 'parent')">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <a href="{% url 'admin_toggle_user' p.id %}" class="btn btn-sm btn-outline-warning">
+                      <i class="fas fa-eye{% if p.etat_du_compte == 'ACTIF' %}-slash{% endif %}"></i>
+                    </a>
+                    <a href="{% url 'admin_delete_user' p.id %}" 
+                       class="btn btn-sm btn-outline-danger"
+                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer le parent {{ p.nom }} {{ p.prenom }} ?')">
+                      <i class="fas fa-trash"></i>
+                    </a>
+                  </div>
+                </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="fas fa-user-friends fa-3x text-muted"></i>
+          <h4>Aucun parent trouvé</h4>
+          <p>Créez votre premier parent en utilisant le bouton ci-dessus.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- ================== MODALES ================== -->
+<!-- Modal Ajout Enseignant -->
+<div id="addEnseignantModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><i class="fas fa-chalkboard-teacher"></i> Ajouter un enseignant</h3>
+    <span class="close" onclick="closeModal('addEnseignantModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+      <form id="addEnseignantForm" method="post" action="{% url 'admin_create_enseignant' %}">
+      {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nom">Nom *</label>
+            <input type="text" id="nom" name="nom" placeholder="Nom de famille" required>
+          </div>
+          <div class="form-group">
+            <label for="prenom">Prénom *</label>
+            <input type="text" id="prenom" name="prenom" placeholder="Prénom" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" placeholder="email@exemple.com" required>
+          </div>
+          <div class="form-group">
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" name="telephone" placeholder="+1234567890">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sexe">Sexe</label>
+            <select id="sexe" name="sexe">
+              <option value="">-- Choisir --</option>
+        <option value="M">Masculin</option>
+        <option value="F">Féminin</option>
+              <option value="O">Autre</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="specialite">Spécialité</label>
+            <input type="text" id="specialite" name="specialite" placeholder="ex: Mathématiques">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="grade">Grade</label>
+            <input type="text" id="grade" name="grade" placeholder="ex: Professeur, Maître">
+          </div>
+          <div class="form-group">
+            <label for="etat_du_compte">Statut du compte</label>
+            <select id="etat_du_compte" name="etat_du_compte">
+              <option value="ACTIF">Actif</option>
+              <option value="INACTIF">Inactif</option>
+              <option value="SUSPENDU">Suspendu</option>
+      </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password_enseignant">Mot de passe *</label>
+            <input type="password" id="password_enseignant" name="password" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label for="password_confirm_enseignant">Confirmer le mot de passe *</label>
+            <input type="password" id="password_confirm_enseignant" name="password_confirm" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Créer l'enseignant
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addEnseignantModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+    </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ajout Apprenant -->
+<div id="addApprenantModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><i class="fas fa-user-graduate"></i> Ajouter un apprenant</h3>
+    <span class="close" onclick="closeModal('addApprenantModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+      <form method="post" action="{% url 'admin_create_apprenant' %}">
+      {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nom">Nom *</label>
+            <input type="text" id="nom" name="nom" placeholder="Nom de famille" required>
+          </div>
+          <div class="form-group">
+            <label for="prenom">Prénom *</label>
+            <input type="text" id="prenom" name="prenom" placeholder="Prénom" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" placeholder="email@exemple.com" required>
+          </div>
+          <div class="form-group">
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" name="telephone" placeholder="+1234567890">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sexe">Sexe</label>
+            <select id="sexe" name="sexe">
+              <option value="">-- Choisir --</option>
+        <option value="M">Masculin</option>
+        <option value="F">Féminin</option>
+              <option value="O">Autre</option>
+      </select>
+          </div>
+          <div class="form-group">
+            <label for="matricule">Matricule *</label>
+            <input type="text" id="matricule" name="matricule" placeholder="ex: MAT001" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="idparent">Parent *</label>
+            <select id="idparent" name="idparent" required>
+              <option value="">-- Choisir un parent --</option>
+        {% for p in parents %}
+          <option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }}</option>
+        {% endfor %}
+      </select>
+          </div>
+          <div class="form-group">
+            <label for="classe">Classe</label>
+            <select id="classe" name="classe">
+              <option value="">-- Choisir une classe --</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}">{{ c.code }} - {{ c.nom }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="adresse">Adresse</label>
+            <input type="text" id="adresse" name="adresse" placeholder="Adresse complète">
+          </div>
+          <div class="form-group">
+            <label for="moyenne_generale">Moyenne générale</label>
+            <input type="number" id="moyenne_generale" name="moyenne_generale" 
+                   step="0.01" min="0" max="20" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Créer l'apprenant
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addApprenantModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+    </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ajout Parent -->
+<div id="addParentModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><i class="fas fa-user-friends"></i> Ajouter un parent</h3>
+      <span class="close" onclick="closeModal('addParentModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+      <form id="addParentForm" method="post" action="{% url 'admin_create_user' %}">
+        {% csrf_token %}
+        <input type="hidden" name="role" value="PARENT">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nom">Nom *</label>
+            <input type="text" id="nom" name="nom" placeholder="Nom de famille" required>
+          </div>
+          <div class="form-group">
+            <label for="prenom">Prénom *</label>
+            <input type="text" id="prenom" name="prenom" placeholder="Prénom" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" placeholder="email@exemple.com" required>
+          </div>
+          <div class="form-group">
+            <label for="telephone">Téléphone</label>
+            <input type="text" id="telephone" name="telephone" placeholder="+1234567890">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sexe">Sexe</label>
+            <select id="sexe" name="sexe">
+              <option value="">-- Choisir --</option>
+              <option value="M">Masculin</option>
+              <option value="F">Féminin</option>
+              <option value="O">Autre</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="profession">Profession</label>
+            <input type="text" id="profession" name="profession" placeholder="Profession">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="adresse">Adresse</label>
+            <input type="text" id="adresse" name="adresse" placeholder="Adresse complète">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password_parent">Mot de passe *</label>
+            <input type="password" id="password_parent" name="password" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label for="password_confirm_parent">Confirmer le mot de passe *</label>
+            <input type="password" id="password_confirm_parent" name="password_confirm" placeholder="••••••••" required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Créer le parent
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addParentModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Modification -->
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="editModalTitle"><i class="fas fa-edit"></i> Modifier l'utilisateur</h3>
+    <span class="close" onclick="closeModal('editModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+    <form id="editForm" method="post" action="">
+      {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editNom">Nom *</label>
+            <input type="text" id="editNom" name="nom" required>
+          </div>
+          <div class="form-group">
+            <label for="editPrenom">Prénom *</label>
+            <input type="text" id="editPrenom" name="prenom" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editEmail">Email *</label>
+            <input type="email" id="editEmail" name="email" required>
+          </div>
+          <div class="form-group">
+            <label for="editTelephone">Téléphone</label>
+            <input type="text" id="editTelephone" name="telephone">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Mettre à jour
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+    </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Affectation -->
+<div id="assignModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="assignModalTitle"><i class="fas fa-link"></i> Affecter</h3>
+    <span class="close" onclick="closeModal('assignModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+    <form id="assignForm" method="post" action="">
+      {% csrf_token %}
+      <div id="assignOptions"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Affecter
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('assignModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+    </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+<script src="{% static 'js/gestion.js' %}"> </script>
+
+{% block extra_js %}
+<script>
+
+
+
+/* --------------------
+   GESTION DES ONGLETS
+-------------------- */
+function showTab(tabName, btnEl) {
+  // Masquer tous les contenus d'onglets
+  const tabContents = document.querySelectorAll('.tab-content');
+  tabContents.forEach(content => {
+    content.classList.remove('active');
+  });
+  
+  // Désactiver tous les boutons d'onglets
+  const tabButtons = document.querySelectorAll('.tab-button');
+  tabButtons.forEach(button => {
+    button.classList.remove('active');
+  });
+  
+  // Afficher l'onglet sélectionné
+  document.getElementById(tabName + '-tab').classList.add('active');
+  
+  // Activer le bouton correspondant
+  if (btnEl) {
+    btnEl.classList.add('active');
+  }
+}
+
+/* --------------------
+   GESTION DES MODALES
+-------------------- */
+function openAddModal(role) {
+  let modalId;
+  switch(role) {
+    case 'enseignant':
+      modalId = 'addEnseignantModal';
+      break;
+    case 'apprenant':
+      modalId = 'addApprenantModal';
+      break;
+    case 'parent':
+      modalId = 'addParentModal';
+      break;
+    default:
+      console.error('Rôle non reconnu:', role);
+      return;
+  }
+  
+  document.getElementById(modalId).style.display = 'block';
+  document.body.style.overflow = 'hidden'; // Empêcher le scroll de la page
+}
+
+function openEditModal(id, role) {
+  const modal = document.getElementById('editModal');
+  const title = document.getElementById('editModalTitle');
+  const form = document.getElementById('editForm');
+  
+  // Mettre à jour le titre
+  title.innerHTML = `<i class="fas fa-edit"></i> Modifier ${role}`;
+  
+  // Définir l'action du formulaire
+  form.action = `/admin/utilisateurs/${id}/edit/`;
+  
+  // Précharger les données (à implémenter avec AJAX si nécessaire)
+  // Pour l'instant, on laisse les champs vides
+  
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function openAssignModal(id, type) {
+  const modal = document.getElementById('assignModal');
+  const title = document.getElementById('assignModalTitle');
+  const form = document.getElementById('assignForm');
+  const options = document.getElementById('assignOptions');
+  
+  // Mettre à jour le titre
+  title.innerHTML = `<i class="fas fa-link"></i> Affecter à ${type}`;
+  
+  // Définir l'action du formulaire
+  form.action = `/admin/utilisateurs/${id}/assign-${type}/`;
+  
+  // Générer les options selon le type
+  let optionsHTML = '';
+  switch(type) {
+    case 'classe':
+      optionsHTML = `
+        <div class="form-group">
+          <label for="classe_id">Classe</label>
+          <select id="classe_id" name="classe_id" required>
+            <option value="">-- Choisir une classe --</option>
+            {% for c in classes %}
+              <option value="{{ c.id }}">{{ c.code }} - {{ c.nom }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      `;
+      break;
+    case 'parent':
+      optionsHTML = `
+        <div class="form-group">
+          <label for="parent_id">Parent</label>
+          <select id="parent_id" name="parent_id" required>
+            <option value="">-- Choisir un parent --</option>
+            {% for p in parents %}
+              <option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      `;
+      break;
+    default:
+      optionsHTML = '<p>Type d\'affectation non reconnu.</p>';
+  }
+  
+  options.innerHTML = optionsHTML;
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).style.display = 'none';
+  document.body.style.overflow = 'auto'; // Restaurer le scroll
+}
+
+/* --------------------
+   GESTION DES ÉVÉNEMENTS
+-------------------- */
+document.addEventListener('DOMContentLoaded', function() {
+  // Fermer les modales en cliquant en dehors
+  window.addEventListener('click', function(event) {
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(modal => {
+      if (event.target === modal) {
+        closeModal(modal.id);
+      }
+    });
+  });
+  
+  // Fermer les modales avec la touche Échap
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      const openModals = document.querySelectorAll('.modal[style*="block"]');
+      openModals.forEach(modal => {
+        closeModal(modal.id);
+      });
+    }
+  });
+  
+  // Animation des boutons d'action
+  const actionButtons = document.querySelectorAll('.btn-group .btn');
+  actionButtons.forEach(button => {
+    button.addEventListener('mouseenter', function() {
+      this.style.transform = 'translateY(-1px)';
+    });
+    
+    button.addEventListener('mouseleave', function() {
+      this.style.transform = 'translateY(0)';
+    });
+  });
+  
+  // Validation des formulaires
+  const forms = document.querySelectorAll('form');
+  forms.forEach(form => {
+    form.addEventListener('submit', function(e) {
+      const requiredFields = form.querySelectorAll('[required]');
+      let isValid = true;
+      
+      requiredFields.forEach(field => {
+        if (!field.value.trim()) {
+          isValid = false;
+          field.style.borderColor = '#dc3545';
+        } else {
+          field.style.borderColor = '#ced4da';
+        }
+      });
+      
+      // Validation spécifique des mots de passe (enseignant/parent)
+      if (form.id === 'addEnseignantForm') {
+        const pwd = document.getElementById('password_enseignant');
+        const pwd2 = document.getElementById('password_confirm_enseignant');
+        if (pwd && pwd2 && pwd.value !== pwd2.value) {
+          isValid = false;
+          pwd.style.borderColor = '#dc3545';
+          pwd2.style.borderColor = '#dc3545';
+          alert('Les mots de passe enseignant ne correspondent pas.');
+        }
+      }
+      if (form.id === 'addParentForm') {
+        const pwd = document.getElementById('password_parent');
+        const pwd2 = document.getElementById('password_confirm_parent');
+        if (pwd && pwd2 && pwd.value !== pwd2.value) {
+          isValid = false;
+          pwd.style.borderColor = '#dc3545';
+          pwd2.style.borderColor = '#dc3545';
+          alert('Les mots de passe parent ne correspondent pas.');
+        }
+      }
+
+      if (!isValid) {
+        e.preventDefault();
+        alert('Veuillez remplir tous les champs obligatoires.');
+      }
+    });
+  });
+});
+
+/* --------------------
+   FONCTIONS UTILITAIRES
+-------------------- */
+function confirmDelete(userName, userType) {
+  return confirm(`Êtes-vous sûr de vouloir supprimer ${userType} ${userName} ?`);
+}
+
+function showSuccessMessage(message) {
+  // Créer une notification de succès
+  const notification = document.createElement('div');
+  notification.className = 'notification success';
+  notification.innerHTML = `
+    <i class="fas fa-check-circle"></i>
+    <span>${message}</span>
+  `;
+  
+  document.body.appendChild(notification);
+  
+  // Supprimer après 3 secondes
+  setTimeout(() => {
+    notification.remove();
+  }, 3000);
+}
+
+function assignClasse(apprenantId, classeId) {
+  if (!classeId) return;
+
+  fetch(`/admin/utilisateurs/apprenant/${apprenantId}/assign-classe/`, {
+    method: "POST",
+    headers: {
+      "X-CSRFToken": getCookie("csrftoken"),
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: "classe_id=" + classeId
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.status === "success") {
+      // Remplacer le select par un badge
+      const td = document.querySelector(`select[onchange="assignClasse(${apprenantId}, this.value)"]`).parentNode;
+      td.innerHTML = `<span class="badge badge-secondary">${data.classe}</span>`;
+    } else {
+      alert(data.message);
+    }
+  });
+}
+
+// Fonction utilitaire pour récupérer le CSRF token
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+
+
+</script>
+
+<style>
+/* Styles spécifiques pour les modales */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  animation: fadeIn 0.3s ease-out;
+}
+
+.modal-content {
+  background-color: #fff;
+  margin: 5% auto;
+  padding: 0;
+  border-radius: var(--border-radius);
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  animation: slideIn 0.3s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: white;
+}
+
+.modal-header .close {
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.modal-header .close:hover {
+  opacity: 0.7;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+/* Onglets */
+.tabs {
+  display: flex;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.tab-button {
+  background: none;
+  border: none;
+  padding: 15px 25px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--secondary-color);
+  border-bottom: 3px solid transparent;
+  transition: var(--transition);
+}
+
+.tab-button:hover {
+  color: var(--primary-color);
+  background-color: #f8f9fa;
+}
+
+.tab-button.active {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+  background-color: #f8f9fa;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* En-tête des cartes */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.card-header h3 {
+  margin: 0;
+}
+
+/* Informations utilisateur */
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar {
+  font-size: 1.5em;
+  color: var(--primary-color);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Notifications */
+.notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 15px 20px;
+  border-radius: var(--border-radius);
+  color: white;
+  font-weight: 500;
+  z-index: 1001;
+  animation: slideInRight 0.3s ease-out;
+}
+
+.notification.success {
+  background-color: var(--success-color);
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .modal-content {
+    width: 95%;
+    margin: 10% auto;
+  }
+  
+  .tabs {
+    flex-direction: column;
+  }
+  
+  .tab-button {
+    text-align: center;
+  }
+  
+  .card-header {
+    flex-direction: column;
+    gap: 15px;
+    align-items: stretch;
+  }
+}
+</style>
+{% endblock %}

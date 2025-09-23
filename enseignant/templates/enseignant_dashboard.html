@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Tableau de bord - Enseignant{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+<div class="dashboard-container">
+  <header class="dash-header">
+    <div class="left">
+      <h1><i class="fas fa-chalkboard-teacher"></i> Espace Enseignant</h1>
+      <p>Bonjour, {% if request.user.is_authenticated %}{{ request.user.prenom }} {{ request.user.nom }}{% endif %}</p>
+    </div>
+    <div class="right">
+      <a href="{% url 'logout' %}" class="btn-logout">Déconnexion</a>
+    </div>
+  </header>
+
+  <div class="dash-body">
+    <aside class="dash-sidebar">
+      <nav>
+        <ul>
+          <li><a href="#" data-include="{% url 'enseignant_saisir_notes' %}" class="load-panel active"><i class="fas fa-pen"></i> Saisir les notes</a></li>
+          <li><a href="#" data-include="{% url 'enseignant_enregistrer_absences' %}" class="load-panel"><i class="fas fa-calendar-times"></i> Enregistrer les absences</a></li>
+          <li><a href="#" data-include="{% url 'enseignant_gerer_classes' %}" class="load-panel"><i class="fas fa-school"></i> Gérer mes classes</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="dash-main" id="main-panel">
+      {# Le contenu initial se charge côté serveur via include (par défaut : saisir_notes) #}
+      {% include "enseignant/saisir_notes.html" %}
+    </main>
+  </div>
+
+  <footer class="dash-footer">
+    <small>© {{ now.year }} EduTrack — Espace Enseignant</small>
+  </footer>
+</div>
+
+<script>
+  // Chargement dynamique simple des panels via fetch + insertion (progressive enhancement)
+  document.querySelectorAll('.load-panel').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      document.querySelectorAll('.load-panel').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active');
+      const url = this.dataset.include;
+      fetch(url, {headers: {'X-Requested-With':'XMLHttpRequest'}})
+        .then(r => r.text())
+        .then(html => {
+          document.getElementById('main-panel').innerHTML = html;
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Erreur de chargement. Rechargez la page.');
+        });
+    });
+  });
+</script>
+{% endblock %}

@@ -6,6 +6,21 @@
 <section class="panel">
   <h2><i class="fas fa-users-cog"></i> Gestion des utilisateurs</h2>
 
+  <!-- Messages de notification -->
+  {% if messages %}
+  <div id="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+      <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+      <span>{{ message }}</span>
+      <button type="button" class="close" onclick="dismissAlert(this)" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <!-- Onglets de navigation -->
   <div class="tabs">
     <button class="tab-button active" onclick="showTab('enseignants', this)">
@@ -39,7 +54,7 @@
                 <th>Email</th>
                 <th>Téléphone</th>
                 <th>Spécialité</th>
-                <th>Grade</th>
+                <th>Classe</th>
                 <th>Statut</th>
                 <th>Actions</th>
               </tr>
@@ -61,7 +76,17 @@
                 <td>{{ e.email }}</td>
                 <td>{{ e.telephone|default:"Non renseigné" }}</td>
                 <td>{{ e.specialite|default:"Non définie" }}</td>
-                <td>{{ e.grade|default:"Non défini" }}</td>
+                <td>
+                  {% if e.enseignement_set.all %}
+                    {% for ens in e.enseignement_set.all %}
+                      <span class="badge badge-info">{{ ens.classe.code }}</span>
+                    {% empty %}
+                      <span class="text-muted">Non affecté</span>
+                    {% endfor %}
+                  {% else %}
+                    <span class="text-muted">Non affecté</span>
+                  {% endif %}
+                </td>
                 <td>
                   <span class="badge badge-{% if e.etat_du_compte == 'ACTIF' %}success{% else %}warning{% endif %}">
                     {{ e.get_etat_du_compte_display }}
@@ -610,141 +635,26 @@
     </div>
   </div>
 </div>
-{% endblock %}
 
-<script src="{% static 'js/gestion.js' %}"> </script>
-
-{% block extra_js %}
 <script>
-
-
-
-/* --------------------
-   GESTION DES ONGLETS
--------------------- */
-function showTab(tabName, btnEl) {
-  // Masquer tous les contenus d'onglets
-  const tabContents = document.querySelectorAll('.tab-content');
-  tabContents.forEach(content => {
-    content.classList.remove('active');
-  });
-  
-  // Désactiver tous les boutons d'onglets
-  const tabButtons = document.querySelectorAll('.tab-button');
-  tabButtons.forEach(button => {
-    button.classList.remove('active');
-  });
-  
-  // Afficher l'onglet sélectionné
-  document.getElementById(tabName + '-tab').classList.add('active');
-  
-  // Activer le bouton correspondant
-  if (btnEl) {
-    btnEl.classList.add('active');
-  }
-}
-
-/* --------------------
-   GESTION DES MODALES
--------------------- */
-function openAddModal(role) {
-  let modalId;
-  switch(role) {
-    case 'enseignant':
-      modalId = 'addEnseignantModal';
-      break;
-    case 'apprenant':
-      modalId = 'addApprenantModal';
-      break;
-    case 'parent':
-      modalId = 'addParentModal';
-      break;
-    default:
-      console.error('Rôle non reconnu:', role);
-      return;
-  }
-  
-  document.getElementById(modalId).style.display = 'block';
-  document.body.style.overflow = 'hidden'; // Empêcher le scroll de la page
-}
-
-function openEditModal(id, role) {
-  const modal = document.getElementById('editModal');
-  const title = document.getElementById('editModalTitle');
-  const form = document.getElementById('editForm');
-  
-  // Mettre à jour le titre
-  title.innerHTML = `<i class="fas fa-edit"></i> Modifier ${role}`;
-  
-  // Définir l'action du formulaire
-  form.action = `/admin/utilisateurs/${id}/edit/`;
-  
-  // Précharger les données (à implémenter avec AJAX si nécessaire)
-  // Pour l'instant, on laisse les champs vides
-  
-  modal.style.display = 'block';
-  document.body.style.overflow = 'hidden';
-}
-
-function openAssignModal(id, type) {
-  const modal = document.getElementById('assignModal');
-  const title = document.getElementById('assignModalTitle');
-  const form = document.getElementById('assignForm');
-  const options = document.getElementById('assignOptions');
-  
-  // Mettre à jour le titre
-  title.innerHTML = `<i class="fas fa-link"></i> Affecter à ${type}`;
-  
-  // Définir l'action du formulaire
-  form.action = `/admin/utilisateurs/${id}/assign-${type}/`;
-  
-  // Générer les options selon le type
-  let optionsHTML = '';
-  switch(type) {
-    case 'classe':
-      optionsHTML = `
-        <div class="form-group">
-          <label for="classe_id">Classe</label>
-          <select id="classe_id" name="classe_id" required>
-            <option value="">-- Choisir une classe --</option>
-            {% for c in classes %}
-              <option value="{{ c.id }}">{{ c.code }} - {{ c.nom }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      `;
-      break;
-    case 'parent':
-      optionsHTML = `
-        <div class="form-group">
-          <label for="parent_id">Parent</label>
-          <select id="parent_id" name="parent_id" required>
-            <option value="">-- Choisir un parent --</option>
-            {% for p in parents %}
-              <option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      `;
-      break;
-    default:
-      optionsHTML = '<p>Type d\'affectation non reconnu.</p>';
-  }
-  
-  options.innerHTML = optionsHTML;
-  modal.style.display = 'block';
-  document.body.style.overflow = 'hidden';
-}
-
-function closeModal(modalId) {
-  document.getElementById(modalId).style.display = 'none';
-  document.body.style.overflow = 'auto'; // Restaurer le scroll
-}
-
-/* --------------------
-   GESTION DES ÉVÉNEMENTS
--------------------- */
+// Auto-dismiss des messages Django au chargement
 document.addEventListener('DOMContentLoaded', function() {
+  // Auto-dismiss des messages Django
+  const djangoMessages = document.querySelectorAll('#messages-container .alert');
+  djangoMessages.forEach((alert, index) => {
+    setTimeout(() => {
+      if (alert && alert.parentNode) {
+        alert.style.opacity = '0';
+        alert.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+          if (alert.parentNode) {
+            alert.remove();
+          }
+        }, 300);
+      }
+    }, 3000 + (index * 200));
+  });
+
   // Fermer les modales en cliquant en dehors
   window.addEventListener('click', function(event) {
     const modals = document.querySelectorAll('.modal');
@@ -793,17 +703,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       });
       
-      // Validation spécifique des mots de passe (enseignant/parent)
-      if (form.id === 'addEnseignantForm') {
-        const pwd = document.getElementById('password_enseignant');
-        const pwd2 = document.getElementById('password_confirm_enseignant');
-        if (pwd && pwd2 && pwd.value !== pwd2.value) {
-          isValid = false;
-          pwd.style.borderColor = '#dc3545';
-          pwd2.style.borderColor = '#dc3545';
-          alert('Les mots de passe enseignant ne correspondent pas.');
-        }
-      }
+      // Validation spécifique des mots de passe
       if (form.id === 'addParentForm') {
         const pwd = document.getElementById('password_parent');
         const pwd2 = document.getElementById('password_confirm_parent');
@@ -824,53 +724,306 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /* --------------------
+   GESTION DES ONGLETS
+-------------------- */
+function showTab(tabName, btnEl) {
+  // Masquer tous les contenus d'onglets
+  const tabContents = document.querySelectorAll('.tab-content');
+  tabContents.forEach(content => {
+    content.classList.remove('active');
+  });
+  
+  // Désactiver tous les boutons d'onglets
+  const tabButtons = document.querySelectorAll('.tab-button');
+  tabButtons.forEach(button => {
+    button.classList.remove('active');
+  });
+  
+  // Afficher l'onglet sélectionné
+  document.getElementById(tabName + '-tab').classList.add('active');
+  
+  // Activer le bouton correspondant
+  if (btnEl) {
+    btnEl.classList.add('active');
+  }
+}
+
+/* --------------------
+   GESTION DES MODALES
+-------------------- */
+function openAddModal(role) {
+  let modalId;
+  switch(role) {
+    case 'enseignant':
+      modalId = 'addEnseignantModal';
+      break;
+    case 'apprenant':
+      modalId = 'addApprenantModal';
+      break;
+    case 'parent':
+      modalId = 'addParentModal';
+      break;
+    default:
+      console.error('Rôle non reconnu:', role);
+      return;
+  }
+  
+  document.getElementById(modalId).style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function openEditModal(id, role) {
+  const modal = document.getElementById('editModal');
+  const title = document.getElementById('editModalTitle');
+  const form = document.getElementById('editForm');
+  
+  // Mettre à jour le titre
+  title.innerHTML = `<i class="fas fa-edit"></i> Modifier ${role}`;
+  
+  // Définir l'action du formulaire
+  form.action = `/admin/utilisateurs/${id}/edit/`;
+  
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function openAssignModal(id, type) {
+  const modal = document.getElementById('assignModal');
+  const title = document.getElementById('assignModalTitle');
+  const form = document.getElementById('assignForm');
+  const options = document.getElementById('assignOptions');
+  
+  // Mettre à jour le titre
+  if (type === 'classe') {
+    title.innerHTML = `<i class="fas fa-chalkboard"></i> Affecter des classes à l'enseignant`;
+    form.action = `/admin/classes/${id}/affecter-enseignants/`; // Pour enseignant vers classe
+  } else if (type === 'parent') {
+    title.innerHTML = `<i class="fas fa-user-friends"></i> Affecter un parent à l'apprenant`;
+    form.action = `/admin/utilisateurs/apprenant/${id}/assign-parent/`;
+  }
+  
+  // Générer les options selon le type
+  let optionsHTML = '';
+  switch(type) {
+    case 'classe':
+      // Pour affecter un enseignant à des classes
+      optionsHTML = `
+        <div class="form-group">
+          <label>Sélectionner les classes à affecter</label>
+          <div class="checkbox-group" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 5px; padding: 15px;">
+            {% for c in classes %}
+            <div class="checkbox-item" style="display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f8f9fa;">
+              <input type="checkbox" id="classe_{{ c.id }}" name="enseignants" value="${id}" style="margin-right: 10px;">
+              <label for="classe_{{ c.id }}" style="cursor: pointer; flex: 1;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong>{{ c.code }}</strong> - {{ c.nom }}
+                    <br>
+                    <small class="text-muted">Niveau: {{ c.niveau.libelle }} | Effectif: {{ c.effectif }} élèves</small>
+                  </div>
+                  <div style="text-align: right;">
+                    {% if c.enseignants.all %}
+                      <small class="text-info">
+                        {% for ens in c.enseignants.all %}
+                          {{ ens.nom }} {{ ens.prenom }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                      </small>
+                    {% else %}
+                      <small class="text-muted">Aucun enseignant</small>
+                    {% endif %}
+                  </div>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          <small class="form-text text-muted mt-2">
+            <i class="fas fa-info-circle"></i> Vous pouvez sélectionner plusieurs classes pour cet enseignant
+          </small>
+        </div>
+      `;
+      break;
+      
+    case 'parent':
+      // Pour affecter un parent à un apprenant
+      optionsHTML = `
+        <div class="form-group">
+          <label for="parent_id">Sélectionner le parent</label>
+          <select id="parent_id" name="parent_id" required class="form-control" style="padding: 10px;">
+            <option value="">-- Choisir un parent --</option>
+            {% for p in parents %}
+              <option value="{{ p.id }}" data-info="{{ p.telephone|default:'Non renseigné' }} | {{ p.profession|default:'Profession non précisée' }}">
+                {{ p.nom }} {{ p.prenom }}
+                {% if p.enfants.count > 0 %}
+                  ({{ p.enfants.count }} enfant{{ p.enfants.count|pluralize }})
+                {% else %}
+                  (Aucun enfant)
+                {% endif %}
+              </option>
+            {% endfor %}
+          </select>
+          <small class="form-text text-muted mt-2">
+            <i class="fas fa-info-circle"></i> Le nombre d'enfants actuels est indiqué entre parenthèses
+          </small>
+        </div>
+        
+        <!-- Informations supplémentaires du parent sélectionné -->
+        <div id="parent-info" class="alert alert-info" style="display: none; margin-top: 15px;">
+          <strong><i class="fas fa-user-friends"></i> Informations du parent :</strong>
+          <div id="parent-details" class="mt-2"></div>
+        </div>
+      `;
+      break;
+      
+    default:
+      optionsHTML = '<p class="text-danger">Type d\'affectation non reconnu.</p>';
+  }
+  
+  options.innerHTML = optionsHTML;
+  
+  // Si c'est pour un parent, ajouter l'événement pour afficher les infos
+  if (type === 'parent') {
+    const parentSelect = document.getElementById('parent_id');
+    const parentInfo = document.getElementById('parent-info');
+    const parentDetails = document.getElementById('parent-details');
+    
+    parentSelect.addEventListener('change', function() {
+      if (this.value) {
+        const selectedOption = this.options[this.selectedIndex];
+        const info = selectedOption.getAttribute('data-info');
+        const parentName = selectedOption.text;
+        
+        parentDetails.innerHTML = `
+          <div><strong>Nom complet :</strong> ${parentName}</div>
+          <div><strong>Contact/Profession :</strong> ${info}</div>
+        `;
+        parentInfo.style.display = 'block';
+      } else {
+        parentInfo.style.display = 'none';
+      }
+    });
+  }
+  
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).style.display = 'none';
+  document.body.style.overflow = 'auto';
+}
+
+/* --------------------
    FONCTIONS UTILITAIRES
 -------------------- */
-function confirmDelete(userName, userType) {
-  return confirm(`Êtes-vous sûr de vouloir supprimer ${userType} ${userName} ?`);
-}
-
-function showSuccessMessage(message) {
-  // Créer une notification de succès
-  const notification = document.createElement('div');
-  notification.className = 'notification success';
-  notification.innerHTML = `
-    <i class="fas fa-check-circle"></i>
-    <span>${message}</span>
-  `;
-  
-  document.body.appendChild(notification);
-  
-  // Supprimer après 3 secondes
-  setTimeout(() => {
-    notification.remove();
-  }, 3000);
-}
-
 function assignClasse(apprenantId, classeId) {
   if (!classeId) return;
 
-  fetch(`/admin/utilisateurs/apprenant/${apprenantId}/assign-classe/`, {
+  // Récupérer le nom de la classe avant l'envoi
+  const selectElement = document.querySelector(`select[onchange="assignClasse(${apprenantId}, this.value)"]`);
+  const selectedOption = selectElement.options[selectElement.selectedIndex];
+  const classeName = selectedOption.text;
+
+  fetch(`/admin/utilisateurs/apprenant/${apprenantId}/assign-classe-ajax/`, {
     method: "POST",
     headers: {
       "X-CSRFToken": getCookie("csrftoken"),
       "Content-Type": "application/x-www-form-urlencoded"
     },
-    body: "classe_id=" + classeId
+    body: `classe_id=${classeId}`
   })
   .then(response => response.json())
   .then(data => {
     if (data.status === "success") {
-      // Remplacer le select par un badge
-      const td = document.querySelector(`select[onchange="assignClasse(${apprenantId}, this.value)"]`).parentNode;
-      td.innerHTML = `<span class="badge badge-secondary">${data.classe}</span>`;
+      // Remplacer le select par un badge plus informatif
+      const td = selectElement.parentNode;
+      td.innerHTML = `
+        <span class="badge badge-secondary" title="Classe affectée le ${new Date().toLocaleDateString()}">
+          ${data.classe}
+        </span>
+      `;
+      
+      // Afficher message de succès avec plus de détails
+      showSuccessMessage(`Apprenant affecté à la classe ${data.classe} avec succès !`);
     } else {
-      alert(data.message);
+      showErrorMessage(data.message);
+      // Remettre l'option par défaut en cas d'erreur
+      selectElement.selectedIndex = 0;
     }
+  })
+  .catch(error => {
+    console.error('Erreur:', error);
+    showErrorMessage('Une erreur est survenue lors de l\'assignation.');
+    selectElement.selectedIndex = 0;
   });
 }
 
-// Fonction utilitaire pour récupérer le CSRF token
+function showSuccessMessage(message) {
+  const alert = createAlert('success', message);
+  document.body.appendChild(alert);
+  
+  setTimeout(() => {
+    if (alert && alert.parentNode) {
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(() => {
+        if (alert.parentNode) {
+          alert.remove();
+        }
+      }, 300);
+    }
+  }, 3000);
+}
+
+function showErrorMessage(message) {
+  const alert = createAlert('error', message);
+  document.body.appendChild(alert);
+  
+  setTimeout(() => {
+    if (alert && alert.parentNode) {
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(() => {
+        if (alert.parentNode) {
+          alert.remove();
+        }
+      }, 300);
+    }
+  }, 5000);
+}
+
+function createAlert(type, message) {
+  const alert = document.createElement('div');
+  alert.className = `alert alert-${type} alert-dismissible floating-alert`;
+  
+  const icon = type === 'success' ? 'check-circle' : 
+               type === 'error' ? 'exclamation-triangle' : 
+               type === 'warning' ? 'exclamation-circle' : 'info-circle';
+  
+  alert.innerHTML = `
+    <i class="fas fa-${icon}"></i>
+    <span>${message}</span>
+    <button type="button" class="close" onclick="dismissAlert(this)">
+      <span>&times;</span>
+    </button>
+  `;
+  
+  return alert;
+}
+
+function dismissAlert(closeBtn) {
+  const alert = closeBtn.closest('.alert');
+  if (alert) {
+    alert.style.opacity = '0';
+    alert.style.transform = 'translateX(100%)';
+    setTimeout(() => {
+      if (alert.parentNode) {
+        alert.remove();
+      }
+    }, 300);
+  }
+}
+
 function getCookie(name) {
   let cookieValue = null;
   if (document.cookie && document.cookie !== '') {
@@ -885,13 +1038,73 @@ function getCookie(name) {
   }
   return cookieValue;
 }
-
-
-
 </script>
 
 <style>
-/* Styles spécifiques pour les modales */
+/* Styles pour les messages de notification */
+#messages-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1050;
+  max-width: 400px;
+}
+
+.alert {
+  padding: 15px 20px;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: all 0.3s ease;
+  animation: slideInRight 0.3s ease-out;
+}
+
+.alert-success {
+  background-color: #d4edda;
+  border-color: #c3e6cb;
+  color: #155724;
+}
+
+.alert-error,
+.alert-danger {
+  background-color: #f8d7da;
+  border-color: #f5c6cb;
+  color: #721c24;
+}
+
+.alert-warning {
+  background-color: #fff3cd;
+  border-color: #ffeaa7;
+  color: #856404;
+}
+
+.alert-info {
+  background-color: #d1ecf1;
+  border-color: #bee5eb;
+  color: #0c5460;
+}
+
+.alert .close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  margin-left: auto;
+}
+
+.alert .close:hover {
+  opacity: 1;
+}
+
+/* Modales */
 .modal {
   display: none;
   position: fixed;
@@ -987,7 +1200,6 @@ function getCookie(name) {
   display: block;
 }
 
-/* En-tête des cartes */
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -1001,7 +1213,6 @@ function getCookie(name) {
   margin: 0;
 }
 
-/* Informations utilisateur */
 .user-info {
   display: flex;
   align-items: center;
@@ -1013,7 +1224,15 @@ function getCookie(name) {
   color: var(--primary-color);
 }
 
-/* Animations */
+.floating-alert {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1051;
+  min-width: 300px;
+  max-width: 400px;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -1030,23 +1249,6 @@ function getCookie(name) {
   }
 }
 
-/* Notifications */
-.notification {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  padding: 15px 20px;
-  border-radius: var(--border-radius);
-  color: white;
-  font-weight: 500;
-  z-index: 1001;
-  animation: slideInRight 0.3s ease-out;
-}
-
-.notification.success {
-  background-color: var(--success-color);
-}
-
 @keyframes slideInRight {
   from {
     opacity: 0;
@@ -1058,7 +1260,6 @@ function getCookie(name) {
   }
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .modal-content {
     width: 95%;
@@ -1078,6 +1279,14 @@ function getCookie(name) {
     gap: 15px;
     align-items: stretch;
   }
+  
+  #messages-container,
+  .floating-alert {
+    left: 10px;
+    right: 10px;
+    max-width: none;
+  }
 }
 </style>
+
 {% endblock %}

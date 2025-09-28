@@ -1,26 +1,68 @@
-<section class="panel">
-  <h2>Gérer mes classes</h2>
+{% extends "base_enseignant.html" %}
+{% load static %}
 
-  <p>Liste des classes où vous intervenez :</p>
-  <table class="table">
-    <thead>
-      <tr><th>#</th><th>Code</th><th>Nom</th><th>Effectif</th><th>Actions</th></tr>
-    </thead>
-    <tbody>
-      {% for c in classes %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td>{{ c.code }}</td>
-          <td>{{ c.nom }}</td>
-          <td>{{ c.effectif }}</td>
-          <td>
-            <a class="btn" href="{% url 'classe_detail' c.id %}">Voir</a>
-            <a class="btn" href="{% url 'classe_edit' c.id %}">Modifier</a>
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="5">Vous n'êtes affecté à aucune classe.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+{% block title %}Gérer mes classes{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <h2><i class="fas fa-school"></i> Gérer mes classes</h2>
+
+    {% if classes %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Code</th>
+                        <th>Nom</th>
+                        <th>Niveau</th>
+                        <th>Effectif</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for classe in classes %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ classe.code }}</strong></td>
+                        <td>{{ classe.nom }}</td>
+                        <td>
+                            <span class="badge badge-info">{{ classe.niveau.libelle }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-secondary">{{ classe.effectif }} élèves</span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="voirDetails({{ classe.id }})">
+                                    <i class="fas fa-eye"></i> Voir
+                                </button>
+                                <button class="btn btn-sm btn-outline-info" onclick="voirApprenants({{ classe.id }})">
+                                    <i class="fas fa-users"></i> Apprenants
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-school fa-3x text-muted"></i>
+            <h4>Aucune classe assignée</h4>
+            <p>Vous n'êtes actuellement affecté à aucune classe.</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function voirDetails(classeId) {
+    alert('Fonctionnalité à implémenter : voir détails classe ' + classeId);
+}
+
+function voirApprenants(classeId) {
+    alert('Fonctionnalité à implémenter : voir apprenants classe ' + classeId);
+}
+</script>
+{% endblock %}

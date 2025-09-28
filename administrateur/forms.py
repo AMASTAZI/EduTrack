@@ -15,6 +15,9 @@ class EnseignantForm(forms.ModelForm):
             'etat_du_compte': forms.Select(choices=get_user_model().ETAT_CHOICES),
             'email': forms.EmailInput(),
             'telephone': forms.TextInput(attrs={'placeholder': 'ex: +1234567890'}),
+            'affiche_utilisateur': forms.CheckboxInput(),
+            'specialite': forms.TextInput(attrs={'placeholder': 'ex: Mathématiques'}),
+            'grade': forms.TextInput(attrs={'placeholder': 'ex: Professeur'}),
         }
 
     def __init__(self, *args, **kwargs):

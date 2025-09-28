@@ -1,85 +1,129 @@
+{% extends "base_enseignant.html" %}
+{% load static %}
 
+{% block title %}Enregistrer les absences{% endblock %}
 
-<section class="panel">
-  <h2>Saisir les notes</h2>
+{% block content %}
+<div class="panel">
+    <h2><i class="fas fa-calendar-times"></i> Enregistrer les absences</h2>
 
-  <form id="form-saisir-notes" method="post" action="{% url 'enseignant_saisir_notes' %}">
-    {% csrf_token %}
-    <div class="form-row">
-      <label for="classe">Classe</label>
-      <select name="classe_id" id="classe" required>
-        <option value="">-- Choisir une classe --</option>
-        {% for classe in classes %}
-          <option value="{{ classe.id }}">{{ classe.code }} - {{ classe.nom }}</option>
-        {% endfor %}
-      </select>
+    <form method="post" action="{% url 'enseignant_enregistrer_absences' %}" id="form-absences">
+        {% csrf_token %}
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="classe_select_abs">Classe *</label>
+                <select name="classe_id" id="classe_select_abs" required>
+                    <option value="">-- Sélectionner une classe --</option>
+                    {% for classe in classes %}
+                        <option value="{{ classe.id }}">{{ classe.code }} - {{ classe.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-      <label for="cours">Cours</label>
-      <select name="cours_id" id="cours" required>
-        <option value="">-- Choisir un cours --</option>
-      </select>
+            <div class="form-group">
+                <label for="cours_select_abs">Cours *</label>
+                <select name="cours_id" id="cours_select_abs" required disabled>
+                    <option value="">-- Sélectionner d'abord une classe --</option>
+                </select>
+            </div>
 
-      <label for="type_eval">Type d'évaluation</label>
-      <select name="type_evaluation" id="type_eval">
-        <option value="DEVOIR">Devoir</option>
-        <option value="CONTROLE">Contrôle</option>
-        <option value="EXAMEN">Examen</option>
-      </select>
-    </div>
+            <div class="form-group">
+                <label for="date_absence">Date *</label>
+                <input type="date" name="date" id="date_absence" value="{{ today }}" required>
+            </div>
+        </div>
 
-    <div id="apprenants-list">
-      <!-- La liste des apprenants s'injecte ici côté client après choix de classe -->
-      <p class="muted">Sélectionnez une classe pour afficher les apprenants.</p>
-    </div>
+        <div id="apprenants_absence_section" style="display: none;">
+            <h3><i class="fas fa-users"></i> Marquer les absents</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Matricule</th>
+                            <th>Nom complet</th>
+                            <th>Absent</th>
+                        </tr>
+                    </thead>
+                    <tbody id="apprenants_absence_tbody">
+                        <!-- Rempli dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
 
-    <div class="form-actions">
-      <button class="btn-primary" type="submit">Enregistrer les notes et notifier les parents</button>
-    </div>
-  </form>
-</section>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Enregistrer les absences
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetAbsenceForm()">
+                    <i class="fas fa-redo"></i> Réinitialiser
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
 
 <script>
-  // Données envoyées depuis la vue : cours_by_class (JSON-serializable), apprenants_by_class
-  const coursByClass = {{ cours_by_class_json|safe }};
-  const apprenantsByClass = {{ apprenants_by_class_json|safe }};
+const coursByClassAbs = {{ cours_by_class_json|safe }};
+const apprenantsByClassAbs = {{ apprenants_by_class_json|safe }};
 
-  const selectClasse = document.getElementById('classe');
-  const selectCours = document.getElementById('cours');
-  const apprListDiv = document.getElementById('apprenants-list');
+document.addEventListener('DOMContentLoaded', function() {
+    const classeSelect = document.getElementById('classe_select_abs');
+    const coursSelect = document.getElementById('cours_select_abs');
+    const apprenantsSection = document.getElementById('apprenants_absence_section');
+    const apprenantsTbody = document.getElementById('apprenants_absence_tbody');
 
-  selectClasse.addEventListener('change', function() {
-    const classId = this.value;
-    // remplir cours
-    selectCours.innerHTML = '<option value="">-- Choisir un cours --</option>';
-    if (coursByClass[classId]) {
-      coursByClass[classId].forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.id; opt.textContent = c.intitule;
-        selectCours.appendChild(opt);
-      });
-    }
-    // afficher apprenants
-    apprListDiv.innerHTML = '';
-    if (apprenantsByClass[classId] && apprenantsByClass[classId].length) {
-      const table = document.createElement('table');
-      table.className = "table";
-      table.innerHTML = `<thead><tr><th>#</th><th>Matricule</th><th>Nom</th><th>Note</th></tr></thead>`;
-      const tbody = document.createElement('tbody');
-      apprenantsByClass[classId].forEach((a, idx) => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${idx+1}</td>
-          <td>${a.matricule}</td>
-          <td>${a.nom_prenom}</td>
-          <td>
-            <input type="number" step="0.01" min="0" max="20" name="note_${a.id}" class="input-note" />
-          </td>`;
-        tbody.appendChild(row);
-      });
-      table.appendChild(tbody);
-      apprListDiv.appendChild(table);
-    } else {
-      apprListDiv.innerHTML = '<p class="muted">Aucun apprenant trouvé pour cette classe.</p>';
-    }
-  });
+    classeSelect.addEventListener('change', function() {
+        const classeId = this.value;
+        
+        coursSelect.innerHTML = '<option value="">-- Sélectionner un cours --</option>';
+        coursSelect.disabled = !classeId;
+        apprenantsSection.style.display = 'none';
+        apprenantsTbody.innerHTML = '';
+
+        if (classeId && coursByClassAbs[classeId]) {
+            coursByClassAbs[classeId].forEach(cours => {
+                const option = document.createElement('option');
+                option.value = cours.id;
+                option.textContent = cours.intitule;
+                coursSelect.appendChild(option);
+            });
+        }
+    });
+
+    coursSelect.addEventListener('change', function() {
+        const classeId = classeSelect.value;
+        const coursId = this.value;
+
+        if (classeId && coursId && apprenantsByClassAbs[classeId]) {
+            apprenantsSection.style.display = 'block';
+            apprenantsTbody.innerHTML = '';
+
+            apprenantsByClassAbs[classeId].forEach((apprenant, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td><span class="badge badge-info">${apprenant.matricule}</span></td>
+                    <td><strong>${apprenant.nom_prenom}</strong></td>
+                    <td>
+                        <input type="checkbox" name="abs_${apprenant.id}" value="1" class="checkbox-absence">
+                    </td>
+                `;
+                apprenantsTbody.appendChild(row);
+            });
+        } else {
+            apprenantsSection.style.display = 'none';
+        }
+    });
+});
+
+function resetAbsenceForm() {
+    document.getElementById('classe_select_abs').selectedIndex = 0;
+    document.getElementById('cours_select_abs').innerHTML = '<option value="">-- Sélectionner d\'abord une classe --</option>';
+    document.getElementById('cours_select_abs').disabled = true;
+    document.getElementById('apprenants_absence_section').style.display = 'none';
+    document.getElementById('date_absence').value = '{{ today }}';
+}
 </script>
+{% endblock %}

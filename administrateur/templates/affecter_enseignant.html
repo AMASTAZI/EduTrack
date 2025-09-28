@@ -1,0 +1,289 @@
+<div id="affectEnseignantsModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-chalkboard-teacher"></i> Affecter des enseignants</h3>
+        <span class="close" onclick="closeModal('affectEnseignantsModal')">&times;</span>
+      </div>
+      <div class="modal-body">
+        <form id="affectEnseignantsForm" method="post" action="">
+          {% csrf_token %}
+  
+          <div class="form-group">
+            <label>Sélectionner les enseignants à affecter à cette classe</label>
+            <div class="checkbox-group">
+              {% for enseignant in enseignants %}
+              <div class="checkbox-item">
+                <input type="checkbox" 
+                       id="ens_{{ enseignant.id }}" 
+                       name="enseignants" 
+                       value="{{ enseignant.id }}"
+                       class="enseignant-checkbox">
+                <label for="ens_{{ enseignant.id }}" class="enseignant-label">
+                  <div class="enseignant-info">
+                    <strong>{{ enseignant.nom }} {{ enseignant.prenom }}</strong>
+                    <div class="enseignant-details">
+                      <small class="text-muted">
+                        Spécialité: {{ enseignant.specialite|default:"Non définie" }}
+                      </small>
+                    </div>
+                  </div>
+                </label>
+  
+                <!-- Formulaire de sélection du cours -->
+                <div class="cours-selection mt-2">
+                  <select name="cours_{{ enseignant.id }}" class="form-control" onchange="toggleAutreCours(this, '{{ enseignant.id }}')">
+                    <option value="">-- Choisir un cours --</option>
+                    {% for c in cours %}
+                      <option value="{{ c.id }}">{{ c.intitule }}</option>
+                    {% endfor %}
+                    <option value="autre">Autre...</option>
+                  </select>
+                  <!-- Champ texte caché si "Autre" est choisi -->
+                  <input type="text" 
+                         name="autre_cours_{{ enseignant.id }}" 
+                         class="form-control mt-2 d-none" 
+                         placeholder="Entrer un nouveau cours">
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+  
+            <div class="selection-actions">
+              <button type="button" onclick="selectAllEnseignants()" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-check-square"></i> Tout sélectionner
+              </button>
+              <button type="button" onclick="deselectAllEnseignants()" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-square"></i> Tout désélectionner
+              </button>
+            </div>
+          </div>
+  
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> Affecter les enseignants
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="closeModal('affectEnseignantsModal')">
+              <i class="fas fa-times"></i> Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+</div>
+  
+  <script>
+  // Fonction pour ouvrir le modal d'affectation d'enseignants
+  function openAffectEnseignantsModal(classeId, classeCode) {
+    const modal = document.getElementById('affectEnseignantsModal');
+    const form = document.getElementById('affectEnseignantsForm');
+    const title = modal.querySelector('h3');
+    
+    // Mettre à jour le titre
+    title.innerHTML = `<i class="fas fa-chalkboard-teacher"></i> Affecter des enseignants à ${classeCode}`;
+    
+    // Définir l'action du formulaire
+    form.action = `/admin/classes/${classeId}/affecter-enseignants/`;
+    
+    // Décocher toutes les cases
+    const checkboxes = modal.querySelectorAll('input[type="checkbox"]');
+    checkboxes.forEach(checkbox => checkbox.checked = false);
+    
+    // Afficher le modal
+    modal.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+  }
+  
+  function toggleAutreCours(select, enseignantId) {
+  const input = document.querySelector(`input[name="autre_cours_${enseignantId}"]`);
+  if (select.value === "autre") {
+    input.classList.remove("d-none");
+    input.required = true;
+  } else {
+    input.classList.add("d-none");
+    input.required = false;
+  }
+}
+
+  // Fonction pour sélectionner tous les enseignants
+  function selectAllEnseignants() {
+    const checkboxes = document.querySelectorAll('#affectEnseignantsModal .enseignant-checkbox');
+    checkboxes.forEach(checkbox => {
+      checkbox.checked = true;
+      checkbox.closest('.checkbox-item').classList.add('selected');
+    });
+  }
+  
+  // Fonction pour désélectionner tous les enseignants
+  function deselectAllEnseignants() {
+    const checkboxes = document.querySelectorAll('#affectEnseignantsModal .enseignant-checkbox');
+    checkboxes.forEach(checkbox => {
+      checkbox.checked = false;
+      checkbox.closest('.checkbox-item').classList.remove('selected');
+    });
+  }
+  
+  // Événements pour l'affichage visuel des sélections
+  document.addEventListener('DOMContentLoaded', function() {
+    // Ajouter des événements aux checkboxes pour l'effet visuel
+    document.querySelectorAll('.enseignant-checkbox').forEach(checkbox => {
+      checkbox.addEventListener('change', function() {
+        const checkboxItem = this.closest('.checkbox-item');
+        if (this.checked) {
+          checkboxItem.classList.add('selected');
+        } else {
+          checkboxItem.classList.remove('selected');
+        }
+      });
+    });
+    
+    // Validation du formulaire
+    document.getElementById('affectEnseignantsForm').addEventListener('submit', function(e) {
+      const checkedBoxes = document.querySelectorAll('#affectEnseignantsModal .enseignant-checkbox:checked');
+      
+      if (checkedBoxes.length === 0) {
+        e.preventDefault();
+        alert('Veuillez sélectionner au moins un enseignant ou fermez le modal pour ne faire aucune affectation.');
+        return false;
+      }
+      
+      // Confirmation avant soumission
+      const enseignantsNames = Array.from(checkedBoxes).map(checkbox => {
+        const label = checkbox.nextElementSibling;
+        return label.querySelector('strong').textContent.trim();
+      });
+      
+      const confirmation = confirm(`Voulez-vous affecter ces enseignants à la classe ?\n\n${enseignantsNames.join('\n')}`);
+      
+      if (!confirmation) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  });
+  </script>
+  
+  <style>
+  /* Styles pour le modal d'affectation des enseignants */
+  .checkbox-group {
+    max-height: 350px;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    background-color: #f8f9fa;
+  }
+  
+  .checkbox-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  
+  .checkbox-item:hover {
+    background-color: #e3f2fd;
+    border-color: #bbdefb;
+  }
+  
+  .checkbox-item.selected {
+    background-color: #e8f5e8;
+    border-color: #4caf50;
+  }
+  
+  .checkbox-item input[type="checkbox"] {
+    margin-right: 12px;
+    margin-top: 2px;
+    transform: scale(1.2);
+    cursor: pointer;
+  }
+  
+  .enseignant-label {
+    cursor: pointer;
+    flex: 1;
+    margin-bottom: 0;
+  }
+  
+  .enseignant-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  .enseignant-details {
+    font-size: 0.9em;
+  }
+  
+  .selection-actions {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #dee2e6;
+  }
+  
+  .selection-actions .btn {
+    font-size: 0.85em;
+    padding: 6px 12px;
+  }
+  
+  /* Animation pour les éléments sélectionnés */
+  .checkbox-item input[type="checkbox"]:checked + .enseignant-label {
+    color: #2e7d32;
+    font-weight: 600;
+  }
+  
+  .checkbox-item input[type="checkbox"]:checked + .enseignant-label strong {
+    color: #1b5e20;
+  }
+  
+  /* Responsive */
+  @media (max-width: 768px) {
+    .checkbox-group {
+      max-height: 250px;
+      padding: 10px;
+    }
+    
+    .checkbox-item {
+      padding: 8px;
+    }
+    
+    .selection-actions {
+      flex-direction: column;
+    }
+    
+    .selection-actions .btn {
+      width: 100%;
+    }
+  }
+  
+  /* Styles pour améliorer la lisibilité */
+  .text-muted {
+    color: #6c757d !important;
+  }
+  
+  .form-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+  }
+  
+  /* Animation d'entrée */
+  @keyframes fadeInScale {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  #affectEnseignantsModal .modal-content {
+    animation: fadeInScale 0.3s ease-out;
+  }
+  </style>

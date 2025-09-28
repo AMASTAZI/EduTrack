@@ -1,21 +1,22 @@
+
+<!-- base_enseignant.html -->
 {% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}EduTrack - Enseignant{% endblock %}</title>
-
-    <!-- CSS principal -->
-    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <title>{% block title %}EduTrack - Espace Enseignant{% endblock %}</title>
+    
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
+    
+    <!-- CSS principal -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
     <div class="dashboard-container">
-
         <!-- HEADER -->
         <header class="dash-header">
             <div class="left">
@@ -37,25 +38,43 @@
             <aside class="dash-sidebar">
                 <nav>
                     <ul>
-                        <li><a href="{% url 'enseignant_saisir_notes' %}" class="{% if request.resolver_match.url_name == 'enseignant_saisir_notes' %}active{% endif %}">
-                            <i class="fas fa-pen"></i> Saisir les notes</a></li>
-                        <li><a href="{% url 'enseignant_enregistrer_absences' %}" class="{% if request.resolver_match.url_name == 'enseignant_enregistrer_absences' %}active{% endif %}">
-                            <i class="fas fa-calendar-times"></i> Enregistrer les absences</a></li>
-                        <li><a href="{% url 'enseignant_gerer_classes' %}" class="{% if request.resolver_match.url_name == 'enseignant_gerer_classes' %}active{% endif %}">
-                            <i class="fas fa-school"></i> Gérer mes classes</a></li>
+                        <li>
+                            <a href="{% url 'enseignant_saisir_notes' %}" 
+                               class="{% if request.resolver_match.url_name == 'enseignant_saisir_notes' %}active{% endif %}">
+                                <i class="fas fa-pen"></i> Saisir les notes
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'enseignant_enregistrer_absences' %}" 
+                               class="{% if request.resolver_match.url_name == 'enseignant_enregistrer_absences' %}active{% endif %}">
+                                <i class="fas fa-calendar-times"></i> Enregistrer les absences
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'enseignant_gerer_classes' %}" 
+                               class="{% if request.resolver_match.url_name == 'enseignant_gerer_classes' %}active{% endif %}">
+                                <i class="fas fa-school"></i> Gérer mes classes
+                            </a>
+                        </li>
                     </ul>
                 </nav>
             </aside>
 
             <!-- Main content -->
             <main class="dash-main">
-                {% block content %}{% endblock %}
+                {% block content %}
+                <div class="welcome-panel">
+                    <h2>Bienvenue dans votre espace enseignant</h2>
+                    <p>Sélectionnez une option dans le menu pour commencer.</p>
+                </div>
+                {% endblock %}
             </main>
         </div>
+        <script src="{% static 'js/main.js' %}"></script>
 
-        <!-- FOOTER -->
+        <!-- FOOTER (un seul) -->
         <footer class="dash-footer">
-            <small>© {{ now.year }} EduTrack — Espace Enseignant</small>
+            <small>&copy; {% now "Y" %} EduTrack — Espace Enseignant</small>
         </footer>
     </div>
 

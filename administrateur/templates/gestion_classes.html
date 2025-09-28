@@ -5,6 +5,21 @@
 <section class="panel">
   <h2><i class="fas fa-school"></i> Gérer les classes</h2>
 
+  <!-- Messages de notification -->
+  {% if messages %}
+  <div id="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+      <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+      <span>{{ message }}</span>
+      <button type="button" class="close" onclick="dismissAlert(this)" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <!-- Formulaire création -->
   <div class="card">
     <h3><i class="fas fa-plus-circle"></i> Créer une nouvelle classe</h3>
@@ -12,17 +27,17 @@
       {% csrf_token %}
       <div class="form-row">
         <div class="form-group">
-          <label for="code">Code de la classe</label>
+          <label for="code">Code de la classe *</label>
           <input type="text" id="code" name="code" placeholder="ex: 3A" required>
         </div>
         
         <div class="form-group">
-          <label for="nom">Nom de la classe</label>
+          <label for="nom">Nom de la classe *</label>
           <input type="text" id="nom" name="nom" placeholder="ex: 3ème A" required>
         </div>
 
         <div class="form-group">
-          <label for="niveau_select">Niveau</label>
+          <label for="niveau_select">Niveau *</label>
           <select id="niveau_select" name="niveau_id" required>
             <option value="">-- Choisir un niveau --</option>
             {% for niv in niveaux %}
@@ -34,7 +49,7 @@
 
         <!-- Champ caché pour "Autre" -->
         <div class="form-group" id="autre_niveau_group" style="display:none;">
-          <label for="autre_niveau">Nouveau niveau</label>
+          <label for="autre_niveau">Nouveau niveau *</label>
           <input type="text" id="autre_niveau" name="autre_niveau" 
                  placeholder="Saisir le nouveau niveau">
         </div>
@@ -93,19 +108,15 @@
                 </td>
                 <td>
                   <div class="btn-group">
-                    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin_edit_classe' c.id %}">
-                      <i class="fas fa-edit"></i> Modifier
-                    </a>
-                    <a class="btn btn-sm btn-outline-success" href="{% url 'admin_affecter_enseignants' c.id %}">
-                      <i class="fas fa-chalkboard-teacher"></i> Enseignants
-                    </a>
-                    <form method="post" action="{% url 'admin_delete_classe' c.id %}" style="display:inline">
-                      {% csrf_token %}
-                      <button class="btn btn-sm btn-outline-danger" type="submit" 
-                              onclick="return confirm('Êtes-vous sûr de vouloir supprimer la classe {{ c.code }} ?')">
-                        <i class="fas fa-trash"></i> Supprimer
-                      </button>
-                    </form>
+                    <button class="btn btn-sm btn-outline-primary" onclick="openEditClasseModal({{ c.id }}, '{{ c.code }}', '{{ c.nom }}', {{ c.niveau.id }}, {{ c.effectif }})">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-success" onclick="openAffectEnseignantsModal({{ c.id }}, '{{ c.code }}')">
+                      <i class="fas fa-chalkboard-teacher"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClasse({{ c.id }}, '{{ c.code }}')">
+                      <i class="fas fa-trash"></i>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -123,42 +134,445 @@
   </div>
 </section>
 
-{% block extra_js %}
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Gestion du champ "Autre" pour les niveaux
-    const niveauSelect = document.getElementById('niveau_select');
-    const autreNiveauGroup = document.getElementById('autre_niveau_group');
-    const autreNiveauInput = document.getElementById('autre_niveau');
-    
-    if (niveauSelect && autreNiveauGroup && autreNiveauInput) {
-      niveauSelect.addEventListener('change', function() {
-        if (this.value === 'autre') {
-          autreNiveauGroup.style.display = 'block';
-          autreNiveauInput.required = true;
-          autreNiveauInput.focus();
-        } else {
-          autreNiveauGroup.style.display = 'none';
-          autreNiveauInput.required = false;
-          autreNiveauInput.value = '';
-        }
-      });
-    }
+<!-- Modal Modification Classe -->
+<div id="editClasseModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><i class="fas fa-edit"></i> Modifier la classe</h3>
+      <span class="close" onclick="closeModal('editClasseModal')">&times;</span>
+    </div>
+    <div class="modal-body">
+      <form id="editClasseForm" method="post" action="">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editCode">Code de la classe *</label>
+            <input type="text" id="editCode" name="code" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="editNom">Nom de la classe *</label>
+            <input type="text" id="editNom" name="nom" required>
+          </div>
+        </div>
 
-    // Confirmation avant suppression
-    const deleteButtons = document.querySelectorAll('button[type="submit"]');
-    deleteButtons.forEach(button => {
-      if (button.textContent.includes('Supprimer')) {
-        button.addEventListener('click', function(e) {
-          const classeCode = this.closest('tr').querySelector('td:nth-child(2)').textContent;
-          if (!confirm(`Êtes-vous sûr de vouloir supprimer la classe ${classeCode} ?`)) {
-            e.preventDefault();
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editNiveau">Niveau *</label>
+            <select id="editNiveau" name="niveau_id" required>
+              <option value="">-- Choisir un niveau --</option>
+              {% for niv in niveaux %}
+                <option value="{{ niv.id }}">{{ niv.libelle }}</option>
+              {% endfor %}
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="editEffectif">Effectif</label>
+            <input type="number" id="editEffectif" name="effectif" min="0">
+          </div>
+        </div>
+
+        <!-- Champ caché pour "Autre" -->
+        <div class="form-group" id="editAutreNiveauGroup" style="display:none;">
+          <label for="editAutreNiveau">Nouveau niveau *</label>
+          <input type="text" id="editAutreNiveau" name="autre_niveau" 
+                 placeholder="Saisir le nouveau niveau">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Mettre à jour
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('editClasseModal')">
+            <i class="fas fa-times"></i> Annuler
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!--modal affecter un enseignant-->
+{% include 'affecter_enseignant.html' %}
+<!-- Formulaire caché pour suppression -->
+<form id="deleteForm" method="post" style="display: none;">
+  {% csrf_token %}
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Auto-dismiss des messages Django
+  const djangoMessages = document.querySelectorAll('#messages-container .alert');
+  djangoMessages.forEach((alert, index) => {
+    setTimeout(() => {
+      if (alert && alert.parentNode) {
+        alert.style.opacity = '0';
+        alert.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+          if (alert.parentNode) {
+            alert.remove();
           }
-        });
+        }, 300);
+      }
+    }, 3000 + (index * 200));
+  });
+
+  // Gestion du champ "Autre" pour les niveaux (formulaire de création)
+  const niveauSelect = document.getElementById('niveau_select');
+  const autreNiveauGroup = document.getElementById('autre_niveau_group');
+  const autreNiveauInput = document.getElementById('autre_niveau');
+  
+  if (niveauSelect && autreNiveauGroup && autreNiveauInput) {
+    niveauSelect.addEventListener('change', function() {
+      if (this.value === 'autre') {
+        autreNiveauGroup.style.display = 'block';
+        autreNiveauInput.required = true;
+        autreNiveauInput.focus();
+      } else {
+        autreNiveauGroup.style.display = 'none';
+        autreNiveauInput.required = false;
+        autreNiveauInput.value = '';
+      }
+    });
+  }
+
+  // Gestion du champ "Autre" pour les niveaux (formulaire de modification)
+  const editNiveauSelect = document.getElementById('editNiveau');
+  const editAutreNiveauGroup = document.getElementById('editAutreNiveauGroup');
+  const editAutreNiveauInput = document.getElementById('editAutreNiveau');
+  
+  if (editNiveauSelect && editAutreNiveauGroup && editAutreNiveauInput) {
+    editNiveauSelect.addEventListener('change', function() {
+      if (this.value === 'autre') {
+        editAutreNiveauGroup.style.display = 'block';
+        editAutreNiveauInput.required = true;
+        editAutreNiveauInput.focus();
+      } else {
+        editAutreNiveauGroup.style.display = 'none';
+        editAutreNiveauInput.required = false;
+        editAutreNiveauInput.value = '';
+      }
+    });
+  }
+
+  // Fermer les modales en cliquant en dehors
+  window.addEventListener('click', function(event) {
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(modal => {
+      if (event.target === modal) {
+        closeModal(modal.id);
       }
     });
   });
+});
+
+// Fonctions pour les modales
+function openEditClasseModal(id, code, nom, niveauId, effectif) {
+  const modal = document.getElementById('editClasseModal');
+  const form = document.getElementById('editClasseForm');
+  
+  // Définir l'action du formulaire
+  form.action = `/admin/classes/${id}/edit/`;
+  
+  // Pré-remplir les champs
+  document.getElementById('editCode').value = code;
+  document.getElementById('editNom').value = nom;
+  document.getElementById('editNiveau').value = niveauId;
+  document.getElementById('editEffectif').value = effectif;
+  
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function openAffectEnseignantsModal(id, code) {
+  const modal = document.getElementById('affectEnseignantsModal');
+  const form = document.getElementById('affectEnseignantsForm');
+  const title = modal.querySelector('h3');
+  
+  // Mettre à jour le titre
+  title.innerHTML = `<i class="fas fa-chalkboard-teacher"></i> Affecter des enseignants à ${code}`;
+  
+  // Définir l'action du formulaire
+  form.action = `/admin/classes/${id}/affecter-enseignants/`;
+  
+  // Décocher tous les checkboxes
+  const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+  checkboxes.forEach(checkbox => checkbox.checked = false);
+  
+  modal.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).style.display = 'none';
+  document.body.style.overflow = 'auto';
+}
+
+function deleteClasse(id, code) {
+  if (confirm(`Êtes-vous sûr de vouloir supprimer la classe ${code} ?`)) {
+    const form = document.getElementById('deleteForm');
+    form.action = `/admin/classes/${id}/delete/`;
+    form.submit();
+  }
+}
+
+// Fonction pour fermer les alertes manuellement
+function dismissAlert(closeBtn) {
+  const alert = closeBtn.closest('.alert');
+  if (alert) {
+    alert.style.opacity = '0';
+    alert.style.transform = 'translateY(-20px)';
+    setTimeout(() => {
+      if (alert.parentNode) {
+        alert.remove();
+      }
+    }, 300);
+  }
+}
+
+// Fonctions pour afficher des messages de succès/erreur
+function showSuccessMessage(message) {
+  const alert = createAlert('success', message);
+  document.body.appendChild(alert);
+  
+  setTimeout(() => {
+    if (alert && alert.parentNode) {
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(() => {
+        if (alert.parentNode) {
+          alert.remove();
+        }
+      }, 300);
+    }
+  }, 3000);
+}
+
+function createAlert(type, message) {
+  const alert = document.createElement('div');
+  alert.className = `alert alert-${type} alert-dismissible floating-alert`;
+  
+  const icon = type === 'success' ? 'check-circle' : 
+               type === 'error' ? 'exclamation-triangle' : 
+               type === 'warning' ? 'exclamation-circle' : 'info-circle';
+  
+  alert.innerHTML = `
+    <i class="fas fa-${icon}"></i>
+    <span>${message}</span>
+    <button type="button" class="close" onclick="dismissAlert(this)">
+      <span>&times;</span>
+    </button>
+  `;
+  
+  return alert;
+}
 </script>
-{% endblock %}
+
+<style>
+/* Styles pour les messages de notification */
+#messages-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1050;
+  max-width: 400px;
+}
+
+.alert {
+  padding: 15px 20px;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: all 0.3s ease;
+  animation: slideInRight 0.3s ease-out;
+}
+
+.alert-success {
+  background-color: #d4edda;
+  border-color: #c3e6cb;
+  color: #155724;
+}
+
+.alert-error,
+.alert-danger {
+  background-color: #f8d7da;
+  border-color: #f5c6cb;
+  color: #721c24;
+}
+
+.alert-warning {
+  background-color: #fff3cd;
+  border-color: #ffeaa7;
+  color: #856404;
+}
+
+.alert-info {
+  background-color: #d1ecf1;
+  border-color: #bee5eb;
+  color: #0c5460;
+}
+
+.alert .close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  margin-left: auto;
+}
+
+.alert .close:hover {
+  opacity: 1;
+}
+
+/* Modales */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  animation: fadeIn 0.3s ease-out;
+}
+
+.modal-content {
+  background-color: #fff;
+  margin: 5% auto;
+  padding: 0;
+  border-radius: var(--border-radius);
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  animation: slideIn 0.3s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: white;
+}
+
+.modal-header .close {
+  color: white;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.modal-header .close:hover {
+  opacity: 0.7;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+/* Checkbox group */
+.checkbox-group {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #e9ecef;
+  border-radius: var(--border-radius);
+  padding: 10px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f8f9fa;
+}
+
+.checkbox-item:last-child {
+  border-bottom: none;
+}
+
+.checkbox-item input[type="checkbox"] {
+  margin-right: 10px;
+}
+
+.checkbox-item label {
+  cursor: pointer;
+  flex: 1;
+}
+
+/* Floating alerts */
+.floating-alert {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1051;
+  min-width: 300px;
+  max-width: 400px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .modal-content {
+    width: 95%;
+    margin: 10% auto;
+  }
+  
+  #messages-container,
+  .floating-alert {
+    left: 10px;
+    right: 10px;
+    max-width: none;
+  }
+}
+</style>
 
 {% endblock %}

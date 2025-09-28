@@ -210,8 +210,7 @@ class Apprenant(Utilisateur):
     - L'apprenant a plusieurs Notes, Absences, Paiements, etc.
     """
     matricule = models.CharField(max_length=50, unique=True)
-    idparent = models.ForeignKey(Parent, on_delete=models.CASCADE, related_name='enfants',
-                               help_text="Parent unique auquel l'apprenant est rattaché (contrainte métier).")
+    idparent = models.ForeignKey(Parent, on_delete=models.CASCADE, related_name='enfants',help_text="Parent unique au quel l'apprenant est rattaché (contrainte métier).")
     classe = models.ForeignKey(Classe, on_delete=models.SET_NULL, null=True, blank=True, related_name='apprenants')
     adresse = models.CharField(max_length=255, blank=True, null=True)
     moyenne_generale = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)

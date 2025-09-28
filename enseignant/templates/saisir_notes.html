@@ -1,85 +1,414 @@
-{# Ce fichier est inclus dans le dashboard. Il attend dans le contexte : classes (liste des classes enseignées), cours_by_class (dict), apprenants_by_class (dict) #}
+<!-- saisir_notes.html corrigé -->
+{% extends "base_enseignant.html" %}
+{% load static %}
 
-<section class="panel">
-  <h2>Saisir les notes</h2>
+{% block title %}Saisir les notes{% endblock %}
 
-  <form id="form-saisir-notes" method="post" action="{% url 'enseignant_saisir_notes' %}">
-    {% csrf_token %}
-    <div class="form-row">
-      <label for="classe">Classe</label>
-      <select name="classe_id" id="classe" required>
-        <option value="">-- Choisir une classe --</option>
-        {% for classe in classes %}
-          <option value="{{ classe.id }}">{{ classe.code }} - {{ classe.nom }}</option>
-        {% endfor %}
-      </select>
+{% block content %}
+<div class="panel">
+    <h2><i class="fas fa-pen"></i> Saisir les notes</h2>
 
-      <label for="cours">Cours</label>
-      <select name="cours_id" id="cours" required>
-        <option value="">-- Choisir un cours --</option>
-      </select>
+    <form method="post" action="{% url 'enseignant_saisir_notes' %}" id="form-saisir-notes">
+        {% csrf_token %}
+        
+        <!-- Sélection classe, cours et type d'évaluation -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="classe_select">Classe *</label>
+                <select name="classe_id" id="classe_select" required>
+                    <option value="">-- Sélectionner une classe --</option>
+                    {% for classe in classes %}
+                        <option value="{{ classe.id }}">{{ classe.code }} - {{ classe.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-      <label for="type_eval">Type d'évaluation</label>
-      <select name="type_evaluation" id="type_eval">
-        <option value="DEVOIR">Devoir</option>
-        <option value="CONTROLE">Contrôle</option>
-        <option value="EXAMEN">Examen</option>
-      </select>
-    </div>
+            <div class="form-group">
+                <label for="cours_select">Cours *</label>
+                <select name="cours_id" id="cours_select" required disabled>
+                    <option value="">-- Sélectionner d'abord une classe --</option>
+                </select>
+            </div>
 
-    <div id="apprenants-list">
-      <!-- La liste des apprenants s'injecte ici côté client après choix de classe -->
-      <p class="muted">Sélectionnez une classe pour afficher les apprenants.</p>
-    </div>
+            <div class="form-group">
+                <label for="type_evaluation">Type d'évaluation</label>
+                <select name="type_evaluation" id="type_evaluation">
+                    <option value="DEVOIR">Devoir</option>
+                    <option value="CONTROLE">Contrôle</option>
+                    <option value="COMPOSITION">Composition</option>
+                    <option value="INTERROGATION">Interrogation</option>
+                </select>
+            </div>
+        </div>
 
-    <div class="form-actions">
-      <button class="btn-primary" type="submit">Enregistrer les notes et notifier les parents</button>
-    </div>
-  </form>
-</section>
+        <!-- Liste des apprenants -->
+        <div id="apprenants_section" style="display: none;">
+            <h3><i class="fas fa-users"></i> Liste des apprenants</h3>
+            <div class="table-responsive">
+                <table class="table" id="notes_table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Matricule</th>
+                            <th>Nom complet</th>
+                            <th>Note (/20)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="apprenants_tbody">
+                        <!-- Rempli dynamiquement -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Enregistrer les notes
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                    <i class="fas fa-redo"></i> Réinitialiser
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
 
 <script>
-  // Données envoyées depuis la vue : cours_by_class (JSON-serializable), apprenants_by_class
-  const coursByClass = {{ cours_by_class_json|safe }};
-  const apprenantsByClass = {{ apprenants_by_class_json|safe }};
+// Données depuis le serveur
+const coursByClass = {{ cours_by_class_json|safe }};
+const apprenantsByClass = {{ apprenants_by_class_json|safe }};
 
-  const selectClasse = document.getElementById('classe');
-  const selectCours = document.getElementById('cours');
-  const apprListDiv = document.getElementById('apprenants-list');
+document.addEventListener('DOMContentLoaded', function() {
+    const classeSelect = document.getElementById('classe_select');
+    const coursSelect = document.getElementById('cours_select');
+    const apprenantsSection = document.getElementById('apprenants_section');
+    const apprenantsTbody = document.getElementById('apprenants_tbody');
 
-  selectClasse.addEventListener('change', function() {
-    const classId = this.value;
-    // remplir cours
-    selectCours.innerHTML = '<option value="">-- Choisir un cours --</option>';
-    if (coursByClass[classId]) {
-      coursByClass[classId].forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.id; opt.textContent = c.intitule;
-        selectCours.appendChild(opt);
-      });
+    // Changement de classe - Charger cours ET apprenants
+    classeSelect.addEventListener('change', function() {
+        const classeId = this.value;
+        
+        // Reset cours
+        coursSelect.innerHTML = '<option value="">-- Sélectionner un cours --</option>';
+        coursSelect.disabled = !classeId;
+        
+        if (classeId) {
+            // Charger les cours
+            if (coursByClass[classeId]) {
+                coursByClass[classeId].forEach(cours => {
+                    const option = document.createElement('option');
+                    option.value = cours.id;
+                    option.textContent = cours.intitule;
+                    coursSelect.appendChild(option);
+                });
+            }
+            
+            // Afficher TOUS les apprenants de la classe (même sans cours sélectionné)
+            if (apprenantsByClass[classeId]) {
+                displayApprenants(classeId);
+                apprenantsSection.style.display = 'block';
+            } else {
+                apprenantsSection.style.display = 'none';
+                apprenantsTbody.innerHTML = '';
+            }
+        } else {
+            apprenantsSection.style.display = 'none';
+            apprenantsTbody.innerHTML = '';
+        }
+    });
+
+    // Version de test - affichage forcé
+    classeSelect.addEventListener('change', function() {
+        const classeId = this.value;
+        
+        if (classeId) {
+            // Test avec données factices
+            const testApprenants = [
+                {id: 1, matricule: "TEST001", nom_prenom: "Test Utilisateur"}
+            ];
+            
+            displayApprenants(testApprenants);
+            apprenantsSection.style.display = 'block';
+        }
+    });
+
+    // Fonction pour afficher les apprenants
+    function displayApprenants(classeId) {
+        apprenantsTbody.innerHTML = '';
+        
+        if (apprenantsByClass[classeId]) {
+            apprenantsByClass[classeId].forEach((apprenant, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td><span class="badge badge-info">${apprenant.matricule}</span></td>
+                    <td><strong>${apprenant.nom_prenom}</strong></td>
+                    <td>
+                        <input type="number" 
+                               name="note_${apprenant.id}" 
+                               min="0" 
+                               max="20" 
+                               step="0.25" 
+                               placeholder="Note sur 20"
+                               class="form-control note-input"
+                               style="width: 120px;">
+                    </td>
+                `;
+                apprenantsTbody.appendChild(row);
+            });
+            
+            // Ajouter validation en temps réel
+            addNoteValidation();
+        }
     }
-    // afficher apprenants
-    apprListDiv.innerHTML = '';
-    if (apprenantsByClass[classId] && apprenantsByClass[classId].length) {
-      const table = document.createElement('table');
-      table.className = "table";
-      table.innerHTML = `<thead><tr><th>#</th><th>Matricule</th><th>Nom</th><th>Note</th></tr></thead>`;
-      const tbody = document.createElement('tbody');
-      apprenantsByClass[classId].forEach((a, idx) => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${idx+1}</td>
-          <td>${a.matricule}</td>
-          <td>${a.nom_prenom}</td>
-          <td>
-            <input type="number" step="0.01" min="0" max="20" name="note_${a.id}" class="input-note" />
-          </td>`;
-        tbody.appendChild(row);
-      });
-      table.appendChild(tbody);
-      apprListDiv.appendChild(table);
-    } else {
-      apprListDiv.innerHTML = '<p class="muted">Aucun apprenant trouvé pour cette classe.</p>';
+    
+    // Validation des notes en temps réel
+    function addNoteValidation() {
+        const noteInputs = document.querySelectorAll('.note-input');
+        noteInputs.forEach(input => {
+            input.addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                if (this.value !== '' && (value < 0 || value > 20)) {
+                    this.style.borderColor = '#dc3545';
+                    this.style.backgroundColor = '#f8d7da';
+                } else {
+                    this.style.borderColor = '#28a745';
+                    this.style.backgroundColor = '#d4edda';
+                }
+            });
+            
+            input.addEventListener('blur', function() {
+                if (this.value === '') {
+                    this.style.borderColor = '#ced4da';
+                    this.style.backgroundColor = '#fff';
+                }
+            });
+        });
     }
-  });
+    
+    // Validation du formulaire avant soumission
+    document.getElementById('form-saisir-notes').addEventListener('submit', function(e) {
+        const classeSelect = document.getElementById('classe_select');
+        const coursSelect = document.getElementById('cours_select');
+        
+        if (!classeSelect.value) {
+            e.preventDefault();
+            alert('Veuillez sélectionner une classe.');
+            return false;
+        }
+        
+        if (!coursSelect.value) {
+            e.preventDefault();
+            alert('Veuillez sélectionner un cours.');
+            return false;
+        }
+        
+        // Vérifier qu'au moins une note est saisie
+        const noteInputs = document.querySelectorAll('.note-input');
+        const hasNotes = Array.from(noteInputs).some(input => input.value.trim() !== '');
+        
+        if (!hasNotes) {
+            e.preventDefault();
+            alert('Veuillez saisir au moins une note.');
+            return false;
+        }
+        
+        // Confirmation
+        const notesCount = Array.from(noteInputs).filter(input => input.value.trim() !== '').length;
+        const confirmation = confirm(`Êtes-vous sûr de vouloir enregistrer ${notesCount} note(s) ?`);
+        
+        if (!confirmation) {
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+
+function resetForm() {
+    document.getElementById('classe_select').selectedIndex = 0;
+    document.getElementById('cours_select').innerHTML = '<option value="">-- Sélectionner d\'abord une classe --</option>';
+    document.getElementById('cours_select').disabled = true;
+    document.getElementById('apprenants_section').style.display = 'none';
+    document.getElementById('apprenants_tbody').innerHTML = '';
+    document.getElementById('type_evaluation').selectedIndex = 0;
+}
 </script>
+
+<style>
+.panel {
+    background: #fff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.panel h2 {
+    margin-bottom: 25px;
+    color: #333;
+    border-bottom: 2px solid #007bff;
+    padding-bottom: 10px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #555;
+}
+
+.form-group select,
+.form-group input {
+    padding: 10px;
+    border: 2px solid #e9ecef;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.form-group select:focus,
+.form-group input:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+}
+
+.form-group select:disabled {
+    background-color: #f8f9fa;
+    cursor: not-allowed;
+}
+
+.table-responsive {
+    margin-top: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 0;
+    background-color: transparent;
+    border-collapse: collapse;
+}
+
+.table thead th {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+    font-weight: 600;
+    text-align: left;
+    padding: 15px;
+    border: none;
+}
+
+.table tbody tr {
+    border-bottom: 1px solid #dee2e6;
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.table tbody td {
+    padding: 15px;
+    vertical-align: middle;
+}
+
+.badge {
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.badge-info {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.note-input {
+    text-align: center;
+    font-weight: bold;
+}
+
+.form-actions {
+    margin-top: 30px;
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid #e9ecef;
+}
+
+.btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 5px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0 10px;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #545b62;
+    transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .form-actions .btn {
+        display: block;
+        margin: 10px auto;
+        width: 200px;
+    }
+}
+
+#apprenants_section {
+    animation: slideIn 0.5s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}

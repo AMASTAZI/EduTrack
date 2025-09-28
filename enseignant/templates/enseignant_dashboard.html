@@ -3,7 +3,7 @@
 {% block title %}Tableau de bord - Enseignant{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/enseignant_dashboard.css' %}">
 <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
 
 <div class="dashboard-container">
@@ -30,7 +30,7 @@
 
     <main class="dash-main" id="main-panel">
       {# Le contenu initial se charge côté serveur via include (par défaut : saisir_notes) #}
-      {% include "enseignant/saisir_notes.html" %}
+      {% include "saisir_notes.html" %}
     </main>
   </div>
 
